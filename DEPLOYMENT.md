@@ -84,6 +84,14 @@ Jalankan melalui CLI setiap jam agar `CRON_SECRET` tidak perlu diletakkan di URL
 0 * * * * /usr/bin/php /path/almutqon/api/cron-wa-reminder.php >> /path/logs/almutqon-cron.log 2>&1
 ```
 
+Cron antrean verifikasi (tiap 5 menit). Worker mencoba ulang pendaftaran struk, pencabutan dokumen, dan sinkron staf ke verif.almutqon yang gagal saat aksi admin, dengan jeda bertambah sampai 10 percobaan:
+
+```cron
+*/5 * * * * /usr/bin/php /path/almutqon/tools/verif-outbox.php >> /path/logs/almutqon-verif-outbox.log 2>&1
+```
+
+Lihat isi antrean dengan `php tools/verif-outbox.php --status`.
+
 ## 8. Pemeriksaan setelah deploy
 
 Jalankan:

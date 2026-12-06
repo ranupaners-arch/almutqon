@@ -60,6 +60,7 @@ foreach (['avatars', 'uploads'] as $publicUploadDirectory) {
 mkdir($target . '/tools', 0755, true);
 copy(__DIR__ . '/cli-only.php', $target . '/tools/cli-only.php');
 copy(__DIR__ . '/preflight.php', $target . '/tools/preflight.php');
+copy(__DIR__ . '/verif-outbox.php', $target . '/tools/verif-outbox.php');
 copy(__DIR__ . '/.htaccess', $target . '/tools/.htaccess');
 
 echo $target . PHP_EOL;
