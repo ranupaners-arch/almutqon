@@ -4,6 +4,7 @@
 // Catatan: getenv() mengembalikan FALSE bila tidak diset; wajib cek !== false.
 
 require_once __DIR__ . '/runtime.php';
+require_once __DIR__ . '/autoload.php'; // kelas di src/ (repository) tersedia di mana pun $pdo ada
 require_production_environment(['APP_URL', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS']);
 
 $host = getenv('DB_HOST') !== false ? getenv('DB_HOST') : '127.0.0.1';

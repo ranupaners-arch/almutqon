@@ -4,10 +4,11 @@ include __DIR__ . '/../../layouts/header.php';
 
 // ---------- Filter kategori & pagination ----------
 $perPage = 6;
+$artikelRepo = new Almutqon\Repository\ArticleRepository($pdo);
 
 // Slug -> kategori asli. Field kategori bebas (free-text di admin), dislug-kan lowercase+dash.
 $cats = [];
-foreach ($pdo->query("SELECT kategori, COUNT(*) c FROM articles WHERE kategori <> '' AND kategori IS NOT NULL GROUP BY kategori ORDER BY kategori")->fetchAll() as $c) {
+foreach ($artikelRepo->categories() as $c) {
     $raw = trim($c['kategori']);
     if ($raw === '') continue;
     $cats[mb_strtolower(str_replace(' ', '-', $raw), 'UTF-8')] = ['name' => $raw, 'count' => (int) $c['c']];
@@ -22,31 +23,14 @@ $activeKategori = $activeSlug !== null ? $cats[$activeSlug]['name'] : null;
 $page = max(1, (int) ($_GET['page'] ?? 1));
 
 // Total artikel (terfilter) untuk pagination
-$sqlCount = 'SELECT COUNT(*) FROM articles';
-$params = [];
-if ($activeKategori !== null) {
-    $sqlCount .= ' WHERE kategori = ?';
-    $params[] = $activeKategori;
-}
-$stmtCount = $pdo->prepare($sqlCount);
-$stmtCount->execute($params);
-$total = (int) $stmtCount->fetchColumn();
+$total = $artikelRepo->count($activeKategori);
 $totalPages = max(1, (int) ceil($total / $perPage));
 
 // Clamp bila halaman di luar rentang
 $page = min($page, $totalPages);
 
 // Artikel halaman aktif
-$sqlData = 'SELECT * FROM articles';
-$params = [];
-if ($activeKategori !== null) {
-    $sqlData .= ' WHERE kategori = ?';
-    $params[] = $activeKategori;
-}
-$sqlData .= ' ORDER BY id DESC LIMIT ' . $perPage . ' OFFSET ' . (($page - 1) * $perPage);
-$stmtData = $pdo->prepare($sqlData);
-$stmtData->execute($params);
-$articles = $stmtData->fetchAll();
+$articles = $artikelRepo->page($activeKategori, $perPage, ($page - 1) * $perPage);
 
 // Penyusun URL filter/pagination bersih.
 // $s: slug kategori atau null untuk "Semua"; $p: nomor halaman atau null untuk meniadakan ?page
@@ -87,7 +71,7 @@ function artikel_pagination_link(?string $s, int $p): string
             <!-- Filter kategori -->
             <div class="articles__filters" role="group" aria-label="Filter kategori artikel" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:32px;">
                 <a href="<?= htmlspecialchars(artikel_filter_url(null)) ?>" class="btn btn-sm <?= $activeKategori === null ? 'btn-primary' : 'btn-outline' ?>">
-                    Semua (<?= (int) $pdo->query('SELECT COUNT(*) FROM articles')->fetchColumn() ?>)
+                    Semua (<?= $artikelRepo->count() ?>)
                 </a>
                 <?php foreach ($cats as $s => $c): ?>
                     <a href="<?= htmlspecialchars(artikel_filter_url($s)) ?>" class="btn btn-sm <?= $activeKategori === $c['name'] ? 'btn-primary' : 'btn-outline' ?>">

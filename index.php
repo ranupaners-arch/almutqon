@@ -216,8 +216,7 @@ lewat layouts/footer.php -> include layouts/modals.php -->
             <div class="articles__viewport">
                 <div class="articles__track" id="articlesTrack">
                     <?php
-                    $stmt = $pdo->query("SELECT * FROM articles ORDER BY tanggal DESC, id DESC LIMIT 3");
-                    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    $rows = (new Almutqon\Repository\ArticleRepository($pdo))->latest(3);
                     $fallback_img = 'https://images.unsplash.com/photo-1606326608606-aa0b62935f2b?auto=format&fit=crop&w=600&q=80';
                     foreach ($rows as $i => $row) {
                         $a = [
