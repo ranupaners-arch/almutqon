@@ -7,23 +7,22 @@ require_admin();
 
 pesan_flash();
 
+$artikelRepo = new Almutqon\Repository\ArticleRepository($pdo);
+
 // === Dashboard stats ===
-$totalArtikel     = (int) $pdo->query("SELECT COUNT(*) FROM articles")->fetchColumn();
+$totalArtikel     = $artikelRepo->count();
 $totalPendaftar   = (int) $pdo->query("SELECT COUNT(*) FROM pendaftar")->fetchColumn();
 $donasiPending    = (int) $pdo->query("SELECT COUNT(*) FROM donasi WHERE status='pending'")->fetchColumn();
 $donasiDiterima   = (int) $pdo->query("SELECT SUM(jumlah) FROM donasi WHERE status='diterima'")->fetchColumn() ?: 0;
 
-// ID artikel berikutnya: nilai terakhir sequence kolom identity + 1 (NULL bila belum pernah dipakai).
-$nextId = (int) $pdo->query(
-    "SELECT COALESCE(pg_sequence_last_value(pg_get_serial_sequence('articles', 'id')), 0) + 1"
-)->fetchColumn() ?: ($totalArtikel + 1);
+// ID artikel berikutnya (lihat ArticleRepository::nextId).
+$nextId = $artikelRepo->nextId() ?: ($totalArtikel + 1);
 
 // Hapus artikel — WAJIB POST + CSRF
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus'])) {
     require_csrf();
     $id = (int) $_POST['hapus'];
-    $stmt = $pdo->prepare("DELETE FROM articles WHERE id = ?");
-    $stmt->execute([$id]);
+    $artikelRepo->delete($id);
     flash('Artikel berhasil dihapus.');
     header("Location: daftar-artikel.php");
     exit;
@@ -35,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_id'])) {
     if ($totalArtikel > 0) {
         flash_error('Reset ID hanya berfungsi saat tabel artikel kosong. Hapus dulu semua artikel.');
     } else {
-        $pdo->exec("ALTER TABLE articles ALTER COLUMN id RESTART WITH 1");
+        $artikelRepo->resetIds();
         $nextId = 1;
         flash('ID artikel berhasil di-reset ke 1.');
     }
@@ -44,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_id'])) {
 }
 
 // === Artikel terbaru ===
-$articles = $pdo->query("SELECT * FROM articles ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
+$articles = $artikelRepo->all();
 
 $admin_title = 'Artikel';
 $admin_aktif = 'artikel';

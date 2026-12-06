@@ -7,6 +7,7 @@ require_once __DIR__ . '/../config/csrf.php';
 require_admin();
 
 $admin_quill = true;
+$artikelRepo = new Almutqon\Repository\ArticleRepository($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
@@ -16,9 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $konten  = sanitize_html($_POST['konten'] ?? '');
 
     // CEK DUPLIKAT
-    $stmt_check = $pdo->prepare("SELECT id FROM articles WHERE judul = ?");
-    $stmt_check->execute([$judul]);
-    if ($stmt_check->fetch()) {
+    if ($artikelRepo->titleExists($judul)) {
         flash_error("Artikel dengan judul '" . htmlspecialchars($judul) . "' sudah ada!");
         header("Location: tambah-artikel.php");
         exit;
@@ -56,8 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!empty($judul) && !empty($author) && !empty($konten)) {
-        $stmt = $pdo->prepare("INSERT INTO articles (judul, author, kategori, gambar, konten, tanggal) VALUES (?, ?, ?, ?, ?, NOW())");
-        $stmt->execute([$judul, $author, $kategori, $gambar_path, $konten]);
+        $artikelRepo->create($judul, $author, $kategori, $gambar_path, $konten);
         flash('Artikel berhasil diterbitkan!');
         header("Location: tambah-artikel.php");
         exit;
