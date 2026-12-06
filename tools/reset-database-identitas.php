@@ -17,38 +17,28 @@ if (!isset($options['execute']) || ($options['confirm'] ?? '') !== 'RESET-ALL-DA
 
 require_once dirname(__DIR__) . '/config/database.php';
 require_once dirname(__DIR__) . '/config/identity.php';
+require_once __DIR__ . '/verif-db.php';
 
-function reset_verif_connection(): PDO
+// Kosongkan semua tabel data (TRUNCATE ... RESTART IDENTITY CASCADE). Tabel catatan migrasi
+// dan konfigurasi yang di-seed oleh migrasi tetap dipertahankan, karena migrasi SQL PostgreSQL
+// tidak dijalankan ulang.
+function reset_tables(PDO $connection, array $keep): void
 {
-    $values = parse_ini_file(dirname(__DIR__, 2) . '/verif.almutqon/.env', false, INI_SCANNER_RAW);
-    if (!is_array($values)) {
-        throw new RuntimeException('Konfigurasi database verifikasi tidak ditemukan.');
-    }
-    $host = (string) ($values['DB_HOST'] ?? '127.0.0.1');
-    $port = (string) ($values['DB_PORT'] ?? '3306');
-    $name = (string) ($values['DB_DATABASE'] ?? 'db_almutqon-verif');
-    $user = (string) ($values['DB_USERNAME'] ?? 'root');
-    $pass = (string) ($values['DB_PASSWORD'] ?? '');
-    return new PDO("mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4", $user, $pass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
-}
-
-function reset_tables(PDO $connection): void
-{
-    $tables = $connection->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
-    $connection->exec('SET FOREIGN_KEY_CHECKS = 0');
-    try {
-        foreach ($tables as $table) {
-            if (!preg_match('/^[A-Za-z0-9_]+$/', (string) $table)) {
-                throw new RuntimeException('Nama tabel tidak aman: ' . $table);
-            }
-            $connection->exec('TRUNCATE TABLE `' . $table . '`');
+    $tables = $connection->query(
+        "SELECT table_name FROM information_schema.tables
+         WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' ORDER BY table_name"
+    )->fetchAll(PDO::FETCH_COLUMN);
+    $targets = [];
+    foreach ($tables as $table) {
+        if (!preg_match('/^[A-Za-z0-9_]+$/', (string) $table)) {
+            throw new RuntimeException('Nama tabel tidak aman: ' . $table);
         }
-    } finally {
-        $connection->exec('SET FOREIGN_KEY_CHECKS = 1');
+        if (!in_array($table, $keep, true)) {
+            $targets[] = '"' . $table . '"';
+        }
+    }
+    if ($targets !== []) {
+        $connection->exec('TRUNCATE TABLE ' . implode(', ', $targets) . ' RESTART IDENTITY CASCADE');
     }
 }
 
@@ -57,16 +47,16 @@ function seed_password(): string
     return bin2hex(random_bytes(9)) . 'Aa1!';
 }
 
-$verif = reset_verif_connection();
+$verif = verif_db_connect();
 $requiredWebsite = ['users', 'pendaftar', 'identity_sequences'];
 $requiredVerif = ['staff', 'dokumen', 'activity_log', 'system_actors'];
 foreach ($requiredWebsite as $table) {
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?');
     $stmt->execute([$table]);
     if ((int) $stmt->fetchColumn() !== 1) throw new RuntimeException("Tabel website {$table} belum siap.");
 }
 foreach ($requiredVerif as $table) {
-    $stmt = $verif->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
+    $stmt = $verif->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?');
     $stmt->execute([$table]);
     if ((int) $stmt->fetchColumn() !== 1) throw new RuntimeException("Tabel verifikasi {$table} belum siap.");
 }
@@ -77,8 +67,8 @@ $credentials = [
     'peserta' => ['email' => 'peserta@almutqon.test', 'password' => seed_password()],
 ];
 
-reset_tables($verif);
-reset_tables($pdo);
+reset_tables($verif, ['schema_migrations']);
+reset_tables($pdo, ['schema_migrations', 'program_prices']);
 
 $pdo->beginTransaction();
 $verif->beginTransaction();

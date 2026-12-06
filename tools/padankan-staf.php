@@ -19,7 +19,7 @@ require_once __DIR__ . '/../config/pengajar.php';
 // menjalankannya kembali dapat mengembalikan NIP ke format lama.
 $identitySchema = $pdo->query(
     "SELECT COUNT(*) FROM information_schema.columns
-     WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'staff_id'"
+     WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'staff_id'"
 )->fetchColumn();
 if ((int) $identitySchema > 0) {
     fwrite(STDERR, "Tool pairing legacy dinonaktifkan. Gunakan tools/sinkron-identitas-staf.php.\n");
@@ -28,12 +28,8 @@ if ((int) $identitySchema > 0) {
 
 $eksekusi = in_array('--eksekusi', $argv, true);
 
-$ver = new PDO(
-    'mysql:host=127.0.0.1;port=3306;dbname=db_almutqon-verif;charset=utf8mb4',
-    'root',
-    '',
-    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
-);
+require_once __DIR__ . '/verif-db.php';
+$ver = verif_db_connect();
 
 $personel = $pdo->query(
     "SELECT id, name, email, peran, id_pengajar, aktif, verif_staff_id
