@@ -36,11 +36,9 @@ The current project uses:
 - Vanilla JavaScript
 - MySQL
 
-Development environment:
+Deployment target:
 
-- Laravel Herd
-- Dbngin
-- Local development URL: `http://almutqon.test`
+- VPS pribadi milik pemilik usaha
 
 Important:
 
@@ -690,7 +688,66 @@ Never override an explicit user requirement merely because another implementatio
 
 ---
 
-# 29. Final Principle
+# 29. Git, Commit, and Pull Request
+
+Aturan ini berlaku untuk setiap pekerjaan yang menghasilkan perubahan file.
+
+## Alur
+
+- Jangan commit atau push langsung ke `main`. Selalu kerjakan di branch.
+- Nama branch: `<tipe>/<ringkasan-singkat>`, huruf kecil dan tanda hubung.
+  Tipe: `feat`, `fix`, `refactor`, `docs`, `chore`, `test`.
+- Setelah pekerjaan selesai dan PR-nya kecil: commit, push branch, lalu buka PR
+  dengan `gh pr create` (jika `gh` tersedia). Setelah itu berhenti dan laporkan URL PR.
+- **Pengguna yang melakukan merge.** Jangan merge PR, jangan hapus branch,
+  dan jangan mengubah `main` kecuali diminta secara eksplisit.
+- Jangan `git push --force`, `git reset --hard`, atau menulis ulang riwayat yang sudah di-push.
+  Jangan memakai `--no-verify`. Jangan mengubah `git config`.
+
+## Ukuran PR
+
+- Satu PR untuk satu tujuan yang bisa dijelaskan dalam satu kalimat.
+- Target diff sekitar 400 baris atau kurang (tanpa file hasil generate) dan bisa
+  direview dalam satu sesi. Lebih dari itu: pecah menjadi beberapa PR.
+- Jika PR kedua bergantung pada PR pertama, buat bertingkat: branch kedua dibuat
+  dari branch pertama, base PR-nya diarahkan ke branch pertama, dan hubungannya
+  ditulis di deskripsi. Setelah PR pertama di-merge, base diganti ke `main`.
+- Jika sebuah perubahan tidak bisa dipecah dan melebihi target, tanyakan dulu
+  sebelum membuat PR.
+
+## Commit
+
+- Satu commit berisi satu perubahan logis yang bisa berdiri sendiri.
+  Perubahan yang tidak terkait dipisah. Perubahan database/migrasi di commit sendiri.
+- Format subjek: `tipe: ringkasan` dalam bahasa Indonesia, kalimat perintah,
+  maksimal 72 karakter, tanpa titik di akhir. Contoh: `refactor: pindahkan klien verif ke kelas`.
+- Isi commit (opsional untuk perubahan kecil) menjelaskan **alasan** dan dampaknya,
+  bukan mengulang diff.
+- **Tanpa `Co-authored-by`, `Co-contributed-by`, atau trailer sejenis.** Tanpa
+  tulisan "Generated with", nama alat AI, atau penyebutan AI di pesan commit,
+  deskripsi PR, maupun komentar kode. Author commit memakai identitas Git milik
+  pengguna apa adanya.
+- Stage file secara eksplisit per path. Jangan `git add -A` atau `git add .`.
+  Periksa `git status` dan `git diff --staged` sebelum commit.
+- Jangan commit: `.env` atau file kredensial, token, isi `storage/`, upload di
+  `assets/uploads/` dan `assets/avatars/`, `release/`, backup, log, dan file sementara.
+  Jika ada rahasia terlanjur ter-stage, batalkan dan laporkan.
+- Jangan ikut meng-commit perubahan yang bukan berasal dari pekerjaan ini
+  (misalnya dari sesi atau orang lain). Biarkan, dan sebutkan di laporan.
+- Sebelum commit, jalankan `php -l` pada file PHP yang diubah. Tes lain hanya
+  dijalankan bila diminta.
+
+## Deskripsi PR
+
+Judul mengikuti format subjek commit. Isi singkat berisi:
+
+1. **Apa** yang berubah dan **kenapa**.
+2. **Area/file** yang terpengaruh.
+3. **Verifikasi**: apa yang benar-benar dijalankan, dan apa yang tidak.
+4. **Risiko dan cara rollback**, bila ada (terutama untuk auth, pembayaran, database).
+5. **PR terkait**, bila bertingkat.
+
+# 30. Final Principle
 
 Build Almutqon as if it were being maintained by a real product team.
 
