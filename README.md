@@ -46,7 +46,7 @@ php tools/preflight.php --database
 - `admin/`, `auth/`, `api/`, `pages/`, `pengajar/`: entry point aplikasi (panel admin, autentikasi, endpoint API, halaman publik/peserta, portal pengajar)
 - `components/`, `layouts/`: komponen dan layout tampilan yang dipakai bersama
 - `config/`: konfigurasi dan helper runtime (database, mail, WhatsApp, Google OAuth, pembayaran, donasi, PDF, QR code, dll.)
-- `database/`: baseline schema, migrasi, dan runner migrasi
+- `database/`: migrasi skema PostgreSQL (`migrations/*.sql`) dan runner `migrate.php`
 - `css/`, `js/`, `assets/`: aset front-end dan upload gambar publik
 - `storage/`: jurnal, materi, dan backup yang tidak boleh diakses melalui HTTP
 - `tests/`: pengujian CLI

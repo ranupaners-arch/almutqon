@@ -1,20 +1,22 @@
 <?php
 declare(strict_types=1);
 
+// Runner migrasi: menjalankan database/migrations/*.sql berurutan, masing-masing
+// dalam satu transaksi (DDL PostgreSQL bersifat transaksional, jadi migrasi yang
+// gagal tidak meninggalkan skema setengah jadi). Hasil dicatat di schema_migrations.
+//   php database/migrate.php             jalankan migrasi yang belum dijalankan
+//   php database/migrate.php --status    tampilkan status tanpa mengubah database
 require_once dirname(__DIR__) . '/tools/cli-only.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
-$migrations = array_merge(
-    glob(__DIR__ . '/baseline/*.php') ?: [],
-    glob(__DIR__ . '/migrations/*.php') ?: []
-);
+$migrations = glob(__DIR__ . '/migrations/*.sql') ?: [];
 sort($migrations, SORT_STRING);
 
 $dryRun = in_array('--dry-run', $argv, true);
 $statusOnly = in_array('--status', $argv, true);
 $migrationTableExists = (int) $pdo->query(
     "SELECT COUNT(*) FROM information_schema.tables
-     WHERE table_schema = DATABASE() AND table_name = 'schema_migrations'"
+     WHERE table_schema = current_schema() AND table_name = 'schema_migrations'"
 )->fetchColumn() === 1;
 $applied = $migrationTableExists
     ? array_fill_keys($pdo->query('SELECT migration FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN), true)
@@ -36,21 +38,30 @@ if ($statusOnly || $dryRun) {
 }
 
 $pdo->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
-    migration VARCHAR(190) NOT NULL PRIMARY KEY,
-    executed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    migration VARCHAR(190) PRIMARY KEY,
+    executed_at TIMESTAMP NOT NULL DEFAULT NOW()
+)");
 
 foreach ($pending as $path) {
     $name = basename($path);
     echo "Menjalankan {$name}...\n";
-    $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($path);
-    passthru($command, $exitCode);
-    if ($exitCode !== 0) {
-        fwrite(STDERR, "Migrasi {$name} gagal dengan kode {$exitCode}.\n");
-        exit($exitCode);
+    $sql = file_get_contents($path);
+    if ($sql === false || trim($sql) === '') {
+        fwrite(STDERR, "Migrasi {$name} kosong atau tidak terbaca.\n");
+        exit(1);
     }
-    $stmt = $pdo->prepare('INSERT INTO schema_migrations (migration) VALUES (?)');
-    $stmt->execute([$name]);
+    try {
+        $pdo->beginTransaction();
+        $pdo->exec($sql);
+        $pdo->prepare('INSERT INTO schema_migrations (migration) VALUES (?)')->execute([$name]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        fwrite(STDERR, "Migrasi {$name} gagal: " . $e->getMessage() . "\n");
+        exit(1);
+    }
 }
 
 echo "Migrasi selesai.\n";
