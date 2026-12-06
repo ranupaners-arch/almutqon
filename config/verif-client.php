@@ -1,93 +1,32 @@
 <?php
 // config/verif-client.php — klien API internal verif.almutqon v1 (Fase 2)
 // Konfigurasi dari .env: VERIF_API_URL + VERIF_API_TOKEN (JAGA RAHASIA).
-// Prinsip: gagal API TIDAK PERNAH fatal — selalu kembalikan array + error_log,
-// alur LUNAS di sisi almutqon tetap jalan (verifikasi bisa diulang dari admin).
+// Prinsip: gagal API TIDAK PERNAH fatal — alur LUNAS di sisi almutqon tetap jalan.
 
 require_once __DIR__ . '/runtime.php';
+require_once __DIR__ . '/autoload.php';
 
-// Parser .env ringan (cermin config/database.php) agar klien tetap berfungsi di
-// konteks CLI/cron yang tidak me-require database.php. Tidak menimpa env eksisting.
-function verif_load_env(): void
-{
-    // Environment sudah dimuat oleh config/runtime.php.
-}
+use Almutqon\Integration\VerifClient;
 
-// http:// hanya untuk host pengembangan (localhost/127.0.0.1/::1/*.test/*.local).
-// http:// untuk host non-lokal dianggap miskonfigurasi → integrasi dinonaktifkan + log.
+// Fungsi di bawah adalah pembungkus tipis atas Almutqon\Integration\VerifClient
+// (src/Integration/VerifClient.php), dipertahankan agar pemanggil lama tidak berubah.
+
 function verif_url_lokal(string $url): bool
 {
-    $host = strtolower((string) (parse_url($url, PHP_URL_HOST) ?: ''));
-    return $host === 'localhost' || $host === '127.0.0.1' || $host === '::1'
-        || str_ends_with($host, '.test') || str_ends_with($host, '.local');
+    return VerifClient::isLocalUrl($url);
 }
 
 function verif_config(): array
 {
-    verif_load_env();
-    $url = getenv('VERIF_API_URL');
-    $token = getenv('VERIF_API_TOKEN');
-    $url = ($url !== false) ? rtrim(trim((string) $url), '/') : '';
-    $token = ($token !== false) ? trim((string) $token) : '';
-    $enabled = ($url !== '' && $token !== '');
-    if ($enabled && str_starts_with($url, 'http://') && !verif_url_lokal($url)) {
-        error_log('[verif-api] VERIF_API_URL memakai http:// untuk host non-lokal — integrasi dinonaktifkan. Gunakan https:// di produksi.');
-        $enabled = false;
-    }
-    return ['url' => $url, 'token' => $token, 'enabled' => $enabled];
+    return VerifClient::fromEnv()->config();
 }
 
-// Panggil API v1. $pdfPath opsional (path file PDF lokal untuk field `pdf`).
+// Panggil API v1. $pdfPath opsional (path file lokal untuk field `pdf`/`avatar`).
 // $endpoint: 'dokumen' (struk) atau 'staf' (personel).
 // Return: ['ok'=>bool, 'skipped'=>bool, 'http'=>int, 'data'=>array|null, 'error'=>string]
 function verif_api(string $action, array $fields, ?string $filePath = null, string $endpoint = 'dokumen', string $fileField = 'pdf'): array
 {
-    $cfg = verif_config();
-    if (!$cfg['enabled']) {
-        return ['ok' => false, 'skipped' => true, 'http' => 0, 'data' => null, 'error' => 'verifikasi tidak dikonfigurasi'];
-    }
-
-    $post = array_merge(['action' => $action], $fields);
-    if ($filePath !== null) {
-        if (!is_file($filePath)) {
-            error_log('[verif-api] file tidak ada: ' . $filePath);
-            return ['ok' => false, 'skipped' => false, 'http' => 0, 'data' => null, 'error' => 'file tidak ada'];
-        }
-        $mime = $fileField === 'avatar' ? (new finfo(FILEINFO_MIME_TYPE))->file($filePath) : 'application/pdf';
-        $post[$fileField] = new CURLFile($filePath, (string) $mime, basename($filePath));
-    }
-
-    $ch = curl_init();
-    curl_setopt_array($ch, [
-        CURLOPT_URL => $cfg['url'] . '/api/v1/' . $endpoint . '.php',
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => $post,
-        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $cfg['token']],
-        CURLOPT_TIMEOUT => 15,
-        CURLOPT_CONNECTTIMEOUT => 10,
-    ]);
-    $raw = curl_exec($ch);
-    if ($raw === false) {
-        $err = curl_error($ch);
-        curl_close($ch);
-        error_log('[verif-api] curl ' . $action . ': ' . $err);
-        return ['ok' => false, 'skipped' => false, 'http' => 0, 'data' => null, 'error' => 'jaringan: ' . $err];
-    }
-    $http = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
-
-    $dec = json_decode((string) $raw, true);
-    if (!is_array($dec)) {
-        error_log('[verif-api] respons bukan JSON (' . $action . ' HTTP ' . $http . ')');
-        return ['ok' => false, 'skipped' => false, 'http' => $http, 'data' => null, 'error' => 'respons tak dikenal'];
-    }
-    if ($http >= 200 && $http < 300 && ($dec['success'] ?? false)) {
-        return ['ok' => true, 'skipped' => false, 'http' => $http, 'data' => $dec['data'] ?? null, 'error' => ''];
-    }
-    $msg = (string) ($dec['message'] ?? ('HTTP ' . $http));
-    error_log('[verif-api] ' . $action . ' gagal: ' . $msg);
-    return ['ok' => false, 'skipped' => false, 'http' => $http, 'data' => $dec['data'] ?? null, 'error' => $msg];
+    return VerifClient::fromEnv()->call($action, $fields, $filePath, $endpoint, $fileField);
 }
 
 // Rekam status sinkronisasi verifikasi di pendaftar (pending/synced/failed).
