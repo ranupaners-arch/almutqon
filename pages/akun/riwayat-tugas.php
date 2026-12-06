@@ -6,14 +6,13 @@ require_once __DIR__ . '/../../config/auth.php';
 require_once __DIR__ . '/../../config/csrf.php';
 
 $email = (string) ($_SESSION['user']['email'] ?? '');
+$jurnalRepo = new Almutqon\Repository\JurnalRepository($pdo);
 
 // Hapus untuk diri sendiri (pengajar & admin tetap melihat; file dipertahankan).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus_tugas'])) {
     require_csrf();
     $id = (int) $_POST['hapus_tugas'];
-    $stmt = $pdo->prepare("UPDATE jurnal_peserta SET hapus_user = 1 WHERE id = ? AND user_email = ? AND hapus_user = 0");
-    $stmt->execute([$id, $email]);
-    if ($stmt->rowCount() > 0) {
+    if ($jurnalRepo->sembunyikanUntukPeserta($id, $email)) {
         flash('Tugas dihapus dari riwayat Anda.');
     } else {
         flash_error('Tugas tidak ditemukan.');
@@ -23,13 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus_tugas'])) {
 }
 
 $userId = (int) ($_SESSION['user']['id'] ?? 0);
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM pendaftar WHERE (user_id = ? OR (user_id IS NULL AND user_email = ?)) AND status_pembayaran = 'lunas'");
-$stmt->execute([$userId, $email]);
-$programAktif = (int) $stmt->fetchColumn();
-
-$stmt = $pdo->prepare("SELECT j.id, j.judul_jurnal, j.status_review, j.nilai, j.diunggah_pada, j.dinilai_oleh, p.program, p.metode, p.enrollment_id, u.name AS nama_guru, u.staff_id, u.id_pengajar FROM jurnal_peserta j LEFT JOIN pendaftar p ON p.id = j.pendaftar_id LEFT JOIN users u ON u.id = j.pengajar_id WHERE j.user_email = ? AND j.hapus_user = 0 ORDER BY j.id DESC");
-$stmt->execute([$email]);
-$riwayat = $stmt->fetchAll();
+$programAktif = (new Almutqon\Repository\PendaftarRepository($pdo))->jumlahLunasMilik($userId, $email);
+$riwayat = $jurnalRepo->riwayatMilik($email);
 
 $totalAcc = count(array_filter($riwayat, fn($j) => $j['status_review'] === 'acc'));
 

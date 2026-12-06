@@ -7,34 +7,15 @@ require_once __DIR__ . '/../../config/auth.php';
 $email = (string) ($_SESSION['user']['email'] ?? '');
 
 $userId = (int) ($_SESSION['user']['id'] ?? 0);
-$stmt = $pdo->prepare("SELECT id, enrollment_id, program, nama, metode FROM pendaftar WHERE (user_id = ? OR (user_id IS NULL AND user_email = ?)) AND status_pembayaran = 'lunas' ORDER BY id DESC");
-$stmt->execute([$userId, $email]);
-$lunas = $stmt->fetchAll();
+$lunas = (new Almutqon\Repository\PendaftarRepository($pdo))->lunasMilik($userId, $email);
 
-$materi = [];
-if (count($lunas) > 0) {
-    $programs = array_values(array_unique(array_column($lunas, 'program')));
-    $ph = implode(',', array_fill(0, count($programs), '?'));
-    $stmt = $pdo->prepare("SELECT id, program, judul, created_at FROM materi_kursus WHERE program IN ($ph) ORDER BY created_at DESC");
-    $stmt->execute($programs);
-    $materi = $stmt->fetchAll();
-}
+$programs = array_values(array_unique(array_column($lunas, 'program')));
+$materi = (new Almutqon\Repository\MateriRepository($pdo))->untukProgram($programs);
 
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM jurnal_peserta WHERE user_email = ?");
-$stmt->execute([$email]);
-$totalTugas = (int) $stmt->fetchColumn();
+$totalTugas = (new Almutqon\Repository\JurnalRepository($pdo))->jumlahMilik($email);
 
 // Rekap kehadiran per program LUNAS milik user (hadir / total sesi tercatat).
-$hadir = [];
-if (count($lunas) > 0) {
-    $ids = array_column($lunas, 'id');
-    $ph = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = $pdo->prepare("SELECT pendaftar_id, status FROM absensi WHERE pendaftar_id IN ($ph)");
-    $stmt->execute($ids);
-    foreach ($stmt->fetchAll() as $a) {
-        $hadir[$a['pendaftar_id']][] = $a['status'];
-    }
-}
+$hadir = (new Almutqon\Repository\AbsensiRepository($pdo))->statusPerPendaftar(array_column($lunas, 'id'));
 $persenHadir = function (int $pid) use ($hadir): ?int {
     if (empty($hadir[$pid])) {
         return null;

@@ -8,14 +8,8 @@ $email = (string) ($_SESSION['user']['email'] ?? '');
 
 // Program LUNAS milik user → cakupan yang boleh dilihat (selalu termasuk 'global').
 $userId = (int) ($_SESSION['user']['id'] ?? 0);
-$stmt = $pdo->prepare("SELECT DISTINCT program FROM pendaftar WHERE (user_id = ? OR (user_id IS NULL AND user_email = ?)) AND status_pembayaran = 'lunas'");
-$stmt->execute([$userId, $email]);
-$cakupan = array_merge(['global'], $stmt->fetchAll(PDO::FETCH_COLUMN));
-
-$ph = implode(',', array_fill(0, count($cakupan), '?'));
-$stmt = $pdo->prepare("SELECT id, judul, deskripsi, tanggal, jam_mulai, jam_selesai, lokasi, cakupan FROM agenda WHERE cakupan IN ($ph) ORDER BY tanggal ASC, jam_mulai ASC");
-$stmt->execute($cakupan);
-$semua = $stmt->fetchAll();
+$cakupan = array_merge(['global'], (new Almutqon\Repository\PendaftarRepository($pdo))->programLunasMilik($userId, $email));
+$semua = (new Almutqon\Repository\AgendaRepository($pdo))->untukCakupan($cakupan);
 
 $hariIni = date('Y-m-d');
 $mendatang = array_values(array_filter($semua, fn($a) => $a['tanggal'] >= $hariIni));
