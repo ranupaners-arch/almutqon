@@ -5,14 +5,18 @@ require_once __DIR__ . '/../tools/cli-only.php';
 //
 // Cara pakai:
 //   php tests/perbaikan.php
-//   php tests/perbaikan.php http://almutqon.test
-//   AMQ_ADMIN_EMAIL=admin@email.com AMQ_ADMIN_PASS=rahasia php tests/perbaikan.php http://almutqon.test
+//   php tests/perbaikan.php http://localhost:8000
+//   AMQ_ADMIN_EMAIL=admin@email.com AMQ_ADMIN_PASS=rahasia php tests/perbaikan.php http://localhost:8000
+//   Tes e2e verifikasi butuh VERIF_API_URL/VERIF_API_TOKEN dan akses DB verif:
+//   AMQ_VERIF_DB_HOST, AMQ_VERIF_DB_PORT, AMQ_VERIF_DB_NAME, AMQ_VERIF_DB_USER, AMQ_VERIF_DB_PASS
+//   (opsional) AMQ_VERIF_UPLOAD_DIR untuk membersihkan PDF uji
 
 $envBase = getenv('AMQ_BASE_URL');
-$baseUrl = rtrim($argv[1] ?? ($envBase !== false && $envBase !== '' ? $envBase : 'http://almutqon.test'), '/');
+$baseUrl = rtrim($argv[1] ?? ($envBase !== false && $envBase !== '' ? $envBase : 'http://localhost:8000'), '/');
 $email   = getenv('AMQ_ADMIN_EMAIL') ?: 'admin.almutqon@gmail.com';
 $pass    = getenv('AMQ_ADMIN_PASS') ?: '';
 
+require_once __DIR__ . '/../config/runtime.php'; // memuat .env untuk koneksi DB
 require __DIR__ . '/../config/sanitize.php';
 require __DIR__ . '/../config/google.php';
 
@@ -58,7 +62,6 @@ function http(string $method, string $url, ?string $cookieFile, ?array $post = n
     $raw = curl_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $headerSize = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-    curl_close($ch);
 
     $headers = substr($raw, 0, $headerSize);
     $body = substr($raw, $headerSize);
@@ -300,7 +303,13 @@ t('export-donasi tanpa login -> 302 ke login.php', $r['status'] === 302 && strpo
 echo "\n=== P1-2 End-to-end: XSS lewat DB (detail.php) ===\n";
 $pdo = null;
 try {
-    $pdo = new PDO('mysql:host=127.0.0.1;dbname=db_almutqon-website;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    // Koneksi aplikasi dari .env (PostgreSQL), sama dengan config/database.php.
+    $pdo = new PDO(
+        sprintf('pgsql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '5432', getenv('DB_NAME') ?: 'almutqon'),
+        (string) getenv('DB_USER'),
+        (string) getenv('DB_PASS'),
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+    );
 } catch (PDOException $e) {
     echo "  \033[33mSKIP\033[0m  DB tidak bisa diakses, lewati tes e2e\n";
 }
@@ -318,7 +327,7 @@ if ($pdo) {
     echo "  (artikel uji sudah dibersihkan)\n";
 
     // Baris pendaftar milik admin (user_email = email admin) untuk uji halaman riwayat.
-    $pdo->prepare("INSERT INTO pendaftar (program, nama, whatsapp, metode, user_email, biaya, metode_pembayaran, kanal_pembayaran, batas_bayar) VALUES ('offline','UJI-RIWAYAT','08123456789','Privat',?,636000,'bank','BSI',DATE_ADD(NOW(), INTERVAL 24 HOUR))")->execute([$email]);
+    $pdo->prepare("INSERT INTO pendaftar (program, nama, whatsapp, metode, user_email, biaya, metode_pembayaran, kanal_pembayaran, batas_bayar) VALUES ('offline','UJI-RIWAYAT','08123456789','Privat',?,636000,'bank','BSI',NOW() + INTERVAL '24 hours')")->execute([$email]);
     $pid = (int) $pdo->lastInsertId();
 
     // Login kembali sebagai admin (= pemilik baris uji).
@@ -344,12 +353,21 @@ if ($pdo) {
     echo "\n=== Integrasi verifikasi (e2e admin) ===\n";
     $verPdo = null;
     try {
-        $verPdo = new PDO('mysql:host=127.0.0.1;port=3306;dbname=db_almutqon-verif;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        // DB verif (PostgreSQL) hanya diakses bila AMQ_VERIF_DB_NAME diisi; selain itu tes e2e dilewati.
+        if ((string) getenv('AMQ_VERIF_DB_NAME') === '') {
+            throw new PDOException('AMQ_VERIF_DB_NAME kosong');
+        }
+        $verPdo = new PDO(
+            sprintf('pgsql:host=%s;port=%s;dbname=%s', getenv('AMQ_VERIF_DB_HOST') ?: '127.0.0.1', getenv('AMQ_VERIF_DB_PORT') ?: '5432', getenv('AMQ_VERIF_DB_NAME')),
+            (string) getenv('AMQ_VERIF_DB_USER'),
+            (string) getenv('AMQ_VERIF_DB_PASS'),
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        );
     } catch (PDOException $e) {
         echo "  \033[33mSKIP\033[0m  DB verif tidak bisa diakses, lewati tes e2e verifikasi\n";
     }
     if ($verPdo) {
-        $pdo->prepare("INSERT INTO pendaftar (program,nama,whatsapp,metode,user_email,biaya,metode_pembayaran,kanal_pembayaran,batas_bayar) VALUES ('offline','UJI-VERIF','08123456789','Privat',?,636000,'bank','BSI',DATE_ADD(NOW(), INTERVAL 24 HOUR))")->execute([$email]);
+        $pdo->prepare("INSERT INTO pendaftar (program,nama,whatsapp,metode,user_email,biaya,metode_pembayaran,kanal_pembayaran,batas_bayar) VALUES ('offline','UJI-VERIF','08123456789','Privat',?,636000,'bank','BSI',NOW() + INTERVAL '24 hours')")->execute([$email]);
         $vid = (int) $pdo->lastInsertId();
 
         $jarV = tempnam(sys_get_temp_dir(), 'amqtest');
@@ -388,8 +406,9 @@ if ($pdo) {
         t('dokumen verif berstatus revoked', $vst === 'revoked');
 
         // Bersih-bersih kedua DB + file PDF uji.
-        if (!empty($vd['pdf_path'])) {
-            @unlink('/Users/mac/Herd/verif.almutqon/storage/uploads/' . basename((string) $vd['pdf_path']));
+        $verifUploadDir = (string) getenv('AMQ_VERIF_UPLOAD_DIR');
+        if (!empty($vd['pdf_path']) && $verifUploadDir !== '') {
+            @unlink(rtrim($verifUploadDir, '/') . '/' . basename((string) $vd['pdf_path']));
         }
         if (!empty($vd['id'])) {
             $verPdo->prepare('DELETE FROM activity_log WHERE dokumen_id=?')->execute([(int) $vd['id']]);
