@@ -14,8 +14,9 @@ if (PHP_SAPI === 'cli-server') {
         exit('Not found');
     }
     $target = realpath($root . $path);
-    if ($path !== '/' && $target !== false && str_starts_with($target, $root . DIRECTORY_SEPARATOR) && is_file($target)) {
-        return false; // layani file yang ada (aset statis atau halaman lama)
+    if ($path !== '/' && $target !== false && str_starts_with($target, $root . DIRECTORY_SEPARATOR)
+        && (is_file($target) || is_file($target . '/index.php'))) {
+        return false; // layani file yang ada (aset statis, halaman lama, atau index.php folder)
     }
 }
 
@@ -23,4 +24,10 @@ require_once $root . '/config/bootstrap.php';
 
 $router = new Almutqon\Http\Router($root);
 (require $root . '/config/routes.php')($router);
-$router->dispatch($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
+$__routeFile = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
+unset($router, $path, $root);
+
+// Dijalankan di scope global agar halaman lama melihat $pdo dan variabel bootstrap lain.
+// chdir: halaman lama memakai include relatif terhadap foldernya sendiri.
+chdir(dirname($__routeFile));
+require $__routeFile;
