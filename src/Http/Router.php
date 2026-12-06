@@ -21,7 +21,10 @@ final class Router
         return $this;
     }
 
-    public function dispatch(string $uri, string $method): void
+    // Kembalikan path file yang harus dijalankan. Pemanggil wajib me-require file itu
+    // di scope global (lihat router.php): halaman lama memakai variabel global seperti $pdo,
+    // yang tidak terlihat bila require dilakukan di dalam method ini.
+    public function resolve(string $uri, string $method): string
     {
         $path = self::normalize((string) parse_url($uri, PHP_URL_PATH));
         $route = $this->routes[$path] ?? null;
@@ -43,9 +46,7 @@ final class Router
         if (!is_file($file)) {
             $this->notFound();
         }
-        // File lama memakai include relatif terhadap foldernya sendiri.
-        chdir(dirname($file));
-        require $file;
+        return $file;
     }
 
     private function notFound(): never
