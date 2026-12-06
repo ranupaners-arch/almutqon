@@ -67,7 +67,7 @@ if ($withDatabase) {
     preflight_result((bool) $pdo->query('SELECT 1')->fetchColumn(), 'Koneksi database');
     $requiredTables = ['users', 'articles', 'pendaftar', 'schema_migrations'];
     foreach ($requiredTables as $table) {
-        $stmt = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?');
         $stmt->execute([$table]);
         preflight_result((int) $stmt->fetchColumn() === 1, 'Tabel ' . $table . ' tersedia');
     }

@@ -13,10 +13,9 @@ $totalPendaftar   = (int) $pdo->query("SELECT COUNT(*) FROM pendaftar")->fetchCo
 $donasiPending    = (int) $pdo->query("SELECT COUNT(*) FROM donasi WHERE status='pending'")->fetchColumn();
 $donasiDiterima   = (int) $pdo->query("SELECT SUM(jumlah) FROM donasi WHERE status='diterima'")->fetchColumn() ?: 0;
 
-// ID artikel berikutnya (public: auto_increment)
+// ID artikel berikutnya: nilai terakhir sequence kolom identity + 1 (NULL bila belum pernah dipakai).
 $nextId = (int) $pdo->query(
-    "SELECT AUTO_INCREMENT FROM information_schema.tables
-     WHERE table_schema = DATABASE() AND table_name = 'articles'"
+    "SELECT COALESCE(pg_sequence_last_value(pg_get_serial_sequence('articles', 'id')), 0) + 1"
 )->fetchColumn() ?: ($totalArtikel + 1);
 
 // Hapus artikel — WAJIB POST + CSRF
@@ -36,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_id'])) {
     if ($totalArtikel > 0) {
         flash_error('Reset ID hanya berfungsi saat tabel artikel kosong. Hapus dulu semua artikel.');
     } else {
-        $pdo->exec("ALTER TABLE articles AUTO_INCREMENT = 1");
+        $pdo->exec("ALTER TABLE articles ALTER COLUMN id RESTART WITH 1");
         $nextId = 1;
         flash('ID artikel berhasil di-reset ke 1.');
     }

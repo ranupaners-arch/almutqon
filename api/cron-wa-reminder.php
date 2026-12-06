@@ -26,7 +26,7 @@ $rows = $pdo->query(
      WHERE status_pembayaran IN ('belum','pending')
        AND batas_bayar IS NOT NULL
        AND batas_bayar > NOW()
-       AND batas_bayar <= DATE_ADD(NOW(), INTERVAL 3 HOUR)
+       AND batas_bayar <= NOW() + INTERVAL '3 hours'
        AND wa_reminder_at IS NULL
      ORDER BY batas_bayar ASC"
 )->fetchAll(PDO::FETCH_ASSOC);

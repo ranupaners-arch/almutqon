@@ -7,7 +7,7 @@ require_once __DIR__ . '/../config/pengajar.php';
 $pg = $_SESSION['pengajar'] ?? [];
 
 $totalMateri = (int) $pdo->query("SELECT COUNT(*) FROM materi_kursus")->fetchColumn();
-$totalAgenda = (int) $pdo->query("SELECT COUNT(*) FROM agenda WHERE tanggal >= CURDATE()")->fetchColumn();
+$totalAgenda = (int) $pdo->query("SELECT COUNT(*) FROM agenda WHERE tanggal >= CURRENT_DATE")->fetchColumn();
 $totalPending = (int) $pdo->query("SELECT COUNT(*) FROM jurnal_peserta WHERE status_review = 'pending'")->fetchColumn();
 $totalAcc = (int) $pdo->query("SELECT COUNT(*) FROM jurnal_peserta WHERE status_review = 'acc'")->fetchColumn();
 

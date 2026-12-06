@@ -14,11 +14,11 @@ $summary = $pdo->query("SELECT
     FROM pendaftar")->fetch() ?: [];
 
 $pending_tasks = (int) $pdo->query("SELECT COUNT(*) FROM jurnal_peserta WHERE status_review = 'pending' AND (nilai IS NULL OR nilai = '') AND dinilai_pada IS NULL")->fetchColumn();
-$upcoming_agenda = (int) $pdo->query("SELECT COUNT(*) FROM agenda WHERE tanggal >= CURDATE()")->fetchColumn();
+$upcoming_agenda = (int) $pdo->query("SELECT COUNT(*) FROM agenda WHERE tanggal >= CURRENT_DATE")->fetchColumn();
 
 $program_rows = $pdo->query("SELECT program,
     COUNT(*) AS pendaftar,
-    SUM(status_pembayaran = 'lunas') AS lunas,
+    COUNT(*) FILTER (WHERE status_pembayaran = 'lunas') AS lunas,
     COALESCE(SUM(CASE WHEN status_pembayaran = 'lunas' THEN biaya ELSE 0 END), 0) AS pemasukan
     FROM pendaftar GROUP BY program")->fetchAll();
 $programs = [

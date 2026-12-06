@@ -66,12 +66,14 @@ function identity_next_counter(PDO $pdo, string $scope, int $limit): int
     if (!$pdo->inTransaction()) {
         throw new LogicException('Generator sequence harus dijalankan di dalam transaksi.');
     }
+    // Upsert atomik: baris di-lock sampai transaksi selesai, jadi aman untuk request bersamaan.
     $stmt = $pdo->prepare(
-        'INSERT INTO identity_sequences (scope, current_value) VALUES (?, LAST_INSERT_ID(1))
-         ON DUPLICATE KEY UPDATE current_value = LAST_INSERT_ID(current_value + 1), updated_at = NOW()'
+        'INSERT INTO identity_sequences (scope, current_value) VALUES (?, 1)
+         ON CONFLICT (scope) DO UPDATE SET current_value = identity_sequences.current_value + 1
+         RETURNING current_value'
     );
     $stmt->execute([$scope]);
-    $next = (int) $pdo->lastInsertId();
+    $next = (int) $stmt->fetchColumn();
     if ($next > $limit) {
         throw new OverflowException("Sequence identitas {$scope} sudah mencapai batas {$limit}.");
     }

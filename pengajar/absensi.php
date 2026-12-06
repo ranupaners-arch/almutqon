@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_absensi'])) {
     $stmt = $pdo->prepare("SELECT id FROM pendaftar WHERE program = ? AND status_pembayaran = 'lunas'");
     $stmt->execute([$program]);
     $boleh = array_flip(array_column($stmt->fetchAll(), 'id'));
-    $up = $pdo->prepare("INSERT INTO absensi (pendaftar_id, tanggal, status, dicatat_oleh) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE status = VALUES(status), dicatat_oleh = VALUES(dicatat_oleh)");
+    $up = $pdo->prepare("INSERT INTO absensi (pendaftar_id, tanggal, status, dicatat_oleh) VALUES (?, ?, ?, ?) ON CONFLICT (pendaftar_id, tanggal) DO UPDATE SET status = EXCLUDED.status, dicatat_oleh = EXCLUDED.dicatat_oleh");
     foreach ($hadir as $pid => $st) {
         $pid = (int) $pid;
         if (!isset($boleh[$pid]) || !in_array($st, $valid, true)) {

@@ -160,7 +160,7 @@ try {
     $enrollmentId = generate_enrollment_id($pdo, (int) date('Y'), $program, $batchCode);
     $stmt = $pdo->prepare("INSERT INTO pendaftar
         (user_id, enrollment_id, batch_code, program, nama, nama_panggilan, jenis_kelamin, usia, whatsapp, metode, alamat, instansi, jumlah_peserta, catatan, user_email, biaya_awal, diskon_id, diskon_nominal, kode_diskon, biaya, metode_pembayaran, kanal_pembayaran, batas_bayar)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))");
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL '24 hours')");
     $stmt->execute([$userId, $enrollmentId, $batchCode, $program, $nama, $nama_panggilan, $jenis_kelamin, $usia, $whatsapp, $metode, $alamat, $instansi, $jumlah_peserta, $catatan, $user_email, $biayaAwal, $diskon['id'] ?? null, $diskonNominal, $kodeDiskon, $biaya, $metodeBayar, $kanal]);
     if ($diskon) {
         $pdo->prepare('UPDATE program_discounts SET terpakai = terpakai + 1 WHERE id = ?')->execute([(int) $diskon['id']]);
