@@ -1,0 +1,40 @@
+# Database lokal untuk pengembangan. Bukan untuk production.
+# Kredensial dibaca dari .env (DB_NAME, DB_USER, DB_PASS). Port hanya terbuka di 127.0.0.1.
+#
+#   docker compose up -d      nyalakan MariaDB dan Adminer
+#   docker compose down       matikan (data tetap ada di volume)
+#   docker compose down -v    matikan dan HAPUS data database lokal
+#
+# Samakan versi image dengan MariaDB/MySQL di VPS.
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:?isi DB_NAME di .env}
+      MARIADB_USER: ${DB_USER:?isi DB_USER di .env}
+      MARIADB_PASSWORD: ${DB_PASS:?isi DB_PASS di .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASS:-${DB_PASS}}
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - almutqon_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  adminer:
+    image: adminer:4
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:8081:8080"
+
+volumes:
+  almutqon_db:
