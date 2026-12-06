@@ -25,21 +25,89 @@ Platform web untuk lembaga kursus bahasa Arab Al-Mutqon: profil program, pendaft
 
 ## Menjalankan secara lokal
 
-Kebutuhan sistem: PHP 8.1+ (extension `curl`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo`, `pdo_pgsql`) dan Docker untuk database lokal.
+Kebutuhan: PHP 8.1+ (extension `curl`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo`, `pdo_pgsql`), Docker dengan Docker Compose, dan `openssl`. Semua perintah dijalankan dari folder repo.
 
-1. Salin `.env.example` menjadi `.env`, lalu ganti `DB_PASS` dengan password lokal Anda.
-2. Nyalakan database: `docker compose up -d` (PostgreSQL di `127.0.0.1:5432`, Adminer di <http://127.0.0.1:8081/?pgsql=db>).
-3. Jalankan migrasi: `php database/migrate.php`.
-4. Jalankan aplikasi: `php -S 127.0.0.1:8000 router.php`.
-5. Buka <http://localhost:8000>. Pastikan `APP_URL` di `.env` sama dengan alamat ini.
+### Setup pertama kali
 
-Data database lokal disimpan di volume Docker `almutqon_pgdata`. `docker compose down -v` menghapusnya.
+1. Ambil versi terbaru:
 
-Periksa kebutuhan runtime dengan:
+   ```bash
+   git switch main
+   git pull
+   ```
+
+2. Buat `.env` dan isi password database acak:
+
+   ```bash
+   cp .env.example .env
+   sed -i "s/^DB_PASS=.*/DB_PASS=$(openssl rand -hex 16)/" .env
+   ```
+
+   Isian lain (SMTP, Google OAuth, WhatsApp, verifikasi) boleh kosong; fitur yang kosong dilewati tanpa error.
+
+3. Nyalakan PostgreSQL dan Adminer. Pertama kali, Docker mengunduh image dulu (beberapa menit):
+
+   ```bash
+   docker compose up -d
+   docker compose ps          # tunggu sampai db berstatus healthy
+   ```
+
+4. Buat tabel, lalu periksa:
+
+   ```bash
+   php database/migrate.php
+   php tools/preflight.php --database
+   ```
+
+   Semua baris preflight harus `PASS`.
+
+5. Jalankan aplikasi dan biarkan terminal ini terbuka (berhenti dengan Ctrl+C):
+
+   ```bash
+   php -S 127.0.0.1:8000 router.php
+   ```
+
+   Buka <http://localhost:8000>. `APP_URL` di `.env` harus sama dengan alamat ini.
+
+6. Buat akun admin. Database baru masih kosong, jadi daftarkan akun biasa lewat tombol daftar di situs, lalu jadikan admin dari terminal lain (ganti emailnya):
+
+   ```bash
+   docker compose exec db psql -U almutqon -d almutqon \
+     -c "UPDATE users SET peran = 'admin' WHERE email = 'email-anda@contoh.com';"
+   ```
+
+   Masuk lewat <http://localhost:8000/admin/login.php>.
+
+### Pemakaian sehari-hari
 
 ```bash
-php tools/preflight.php --database
+docker compose up -d                  # nyalakan database
+php database/migrate.php              # jalankan bila ada file baru di database/migrations/
+php -S 127.0.0.1:8000 router.php      # jalankan aplikasi
 ```
+
+Matikan dengan Ctrl+C lalu `docker compose down`. Data tetap tersimpan di volume Docker `almutqon_pgdata`. `docker compose down -v` **menghapus seluruh data database lokal**.
+
+### Melihat isi database
+
+Buka Adminer di <http://127.0.0.1:8081/?pgsql=db>: sistem PostgreSQL, server `db`, pengguna/kata sandi/basis data sesuai `DB_USER`, `DB_PASS`, dan `DB_NAME` di `.env`. Dari terminal: `docker compose exec db psql -U almutqon -d almutqon`.
+
+### Tes
+
+```bash
+php tests/identitas.php
+php tests/identitas-concurrency.php
+AMQ_ADMIN_EMAIL=email-anda@contoh.com AMQ_ADMIN_PASS='password-anda' \
+  php tests/perbaikan.php http://localhost:8000
+```
+
+`tests/perbaikan.php` butuh server dari langkah 5 menyala. Tanpa layanan verifikasi yang berjalan, tiga tes integrasi verifikasi gagal dan bagian e2e verifikasi dilewati; itu wajar.
+
+### Masalah umum
+
+- **Port 5432 sudah dipakai** (PostgreSQL lain di mesin ini): ubah `DB_PORT` di `.env`, misalnya `5434`, lalu `docker compose up -d` lagi.
+- **`Terjadi gangguan koneksi database`**: database belum menyala atau `DB_*` di `.env` tidak cocok. Cek `docker compose ps`.
+- **Password database diganti setelah volume dibuat**: PostgreSQL tetap memakai password lama. Kembalikan nilai lama di `.env`, atau hapus data dengan `docker compose down -v` lalu ulangi dari langkah 3.
 
 ## Struktur folder
 
