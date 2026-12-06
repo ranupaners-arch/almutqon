@@ -61,6 +61,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['lunas'])) {
     $vr = ['ok' => false, 'skipped' => true, 'code' => '', 'url' => '', 'error' => ''];
     if ($pdfBytes !== null) {
         $vr = verif_register_doc($pdo, $id, $row, $adminNama, $pdfBytes);
+    } elseif (verif_config()['enabled']) {
+        // Struk gagal dibuat: daftarkan nanti lewat antrean (tools/verif-outbox.php).
+        \Almutqon\Integration\VerifOutbox::enqueue($pdo, 'doc_register', $id);
     }
 
     // 3) Kirim email. PDF BER-QR dipakai bila verifikasi berhasil; fallback ke PDF biasa.

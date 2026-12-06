@@ -7,6 +7,7 @@ require_once __DIR__ . '/runtime.php';
 require_once __DIR__ . '/autoload.php';
 
 use Almutqon\Integration\VerifClient;
+use Almutqon\Integration\VerifOutbox;
 
 // Fungsi di bawah adalah pembungkus tipis atas Almutqon\Integration\VerifClient
 // (src/Integration/VerifClient.php), dipertahankan agar pemanggil lama tidak berubah.
@@ -86,6 +87,7 @@ function verif_register_doc(PDO $pdo, int $pendaftarId, array $row, string $admi
     if (!$res['ok']) {
         if (!$res['skipped']) {
             verif_tanda_status($pdo, $pendaftarId, 'failed', $res['error']);
+            VerifOutbox::enqueue($pdo, 'doc_register', $pendaftarId);
         }
         return ['ok' => false, 'skipped' => $res['skipped'], 'code' => '', 'url' => '', 'error' => $res['error']];
     }
@@ -142,6 +144,17 @@ function verif_replace_pdf(string $token, string $pdfBytes): array
 // (hanya manual di dashboard verif, menjaga proteksi direktur-terakhir).
 // Return: ['ok'=>bool, 'skipped'=>bool, 'error'=>string]
 function verif_sync_pengajar(PDO $pdo, array $user, string $mode): array
+{
+    $res = verif_sync_pengajar_now($pdo, $user, $mode);
+    if (!$res['ok'] && !$res['skipped']) {
+        // Salinan baris disimpan untuk mode 'lepas', karena baris user sudah dihapus.
+        $snapshot = array_intersect_key($user, array_flip(['id', 'staff_id', 'id_pengajar', 'peran', 'name', 'email', 'aktif']));
+        VerifOutbox::enqueue($pdo, 'staff_sync', (int) ($user['id'] ?? 0), ['mode' => $mode, 'user' => $snapshot]);
+    }
+    return $res;
+}
+
+function verif_sync_pengajar_now(PDO $pdo, array $user, string $mode): array
 {
     $nip = trim((string) ($user['staff_id'] ?? $user['id_pengajar'] ?? ''));
     if ($nip === '') {
@@ -262,5 +275,8 @@ function verif_revoke_doc(PDO $pdo, int $pendaftarId): array
         return ['ok' => false, 'skipped' => true, 'error' => 'tanpa invoice'];
     }
     $res = verif_api('revoke', ['no_surat' => $noInvoice]);
+    if (!$res['ok'] && !$res['skipped']) {
+        VerifOutbox::enqueue($pdo, 'doc_revoke', $pendaftarId);
+    }
     return ['ok' => $res['ok'], 'skipped' => $res['skipped'], 'error' => $res['error']];
 }
