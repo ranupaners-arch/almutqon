@@ -2,10 +2,9 @@
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../config/sanitize.php'; 
 
-$id = $_GET['id'] ?? 1; 
-$stmt = $pdo->prepare("SELECT * FROM articles WHERE id = ?");
-$stmt->execute([$id]);
-$artikel = $stmt->fetch(PDO::FETCH_ASSOC);
+// Tanpa ?id tetap membuka artikel 1 seperti sebelumnya; nilai bukan angka dianggap tidak ditemukan.
+$id = (int) ($_GET['id'] ?? 1);
+$artikel = (new Almutqon\Repository\ArticleRepository($pdo))->find($id);
 
 if (!$artikel) {
     die("Artikel tidak ditemukan.");
