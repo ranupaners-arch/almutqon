@@ -6,10 +6,10 @@ require_admin();
 
 $summary = $pdo->query("SELECT
     COUNT(*) AS total_pendaftar,
-    SUM(status = 'baru') AS belum_dihubungi,
-    SUM(status_pembayaran = 'pending') AS pembayaran_pending,
-    SUM(status_pembayaran = 'belum') AS belum_bayar,
-    SUM(status_pembayaran = 'lunas') AS pembayaran_lunas,
+    COUNT(*) FILTER (WHERE status = 'baru') AS belum_dihubungi,
+    COUNT(*) FILTER (WHERE status_pembayaran = 'pending') AS pembayaran_pending,
+    COUNT(*) FILTER (WHERE status_pembayaran = 'belum') AS belum_bayar,
+    COUNT(*) FILTER (WHERE status_pembayaran = 'lunas') AS pembayaran_lunas,
     COALESCE(SUM(CASE WHEN status_pembayaran = 'lunas' THEN biaya ELSE 0 END), 0) AS pemasukan
     FROM pendaftar")->fetch() ?: [];
 
