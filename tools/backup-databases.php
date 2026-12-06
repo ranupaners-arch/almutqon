@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
 
-if (PHP_SAPI !== 'cli') {
-    http_response_code(404);
-    exit;
-}
+// Backup database almutqon dan verif dengan pg_dump (format custom, pulihkan dengan pg_restore).
+//   php tools/backup-databases.php --output-dir=/path --stamp=YYYYMMDD-HHMMSS
+// Password dikirim lewat env PGPASSWORD proses pg_dump, tidak muncul di daftar proses.
+// Konfigurasi verif: lihat tools/verif-db.php.
+require_once __DIR__ . '/cli-only.php';
 
 $options = getopt('', ['output-dir:', 'stamp:']);
 $outputDir = (string) ($options['output-dir'] ?? '');
@@ -15,56 +16,58 @@ if ($outputDir === '' || !is_dir($outputDir) || !preg_match('/^[0-9]{8}-[0-9]{6}
 }
 
 require_once dirname(__DIR__) . '/config/database.php';
+require_once __DIR__ . '/verif-db.php';
 
-$verifEnv = parse_ini_file(dirname(__DIR__, 2) . '/verif.almutqon/.env', false, INI_SCANNER_RAW);
-if (!is_array($verifEnv)) throw new RuntimeException('Konfigurasi database verifikasi tidak ditemukan.');
-$verif = new PDO(
-    'mysql:host=' . ($verifEnv['DB_HOST'] ?? '127.0.0.1') . ';port=' . ($verifEnv['DB_PORT'] ?? '3306') . ';dbname=' . ($verifEnv['DB_DATABASE'] ?? 'db_almutqon-verif') . ';charset=utf8mb4',
-    (string) ($verifEnv['DB_USERNAME'] ?? 'root'),
-    (string) ($verifEnv['DB_PASSWORD'] ?? ''),
-    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
-);
-
-function sql_literal(PDO $connection, mixed $value): string
+/** @param array{host:string, port:string, name:string, user:string, pass:string} $c */
+function backup_pg_dump(array $c, string $path): void
 {
-    if ($value === null) return 'NULL';
-    return $connection->quote((string) $value);
+    if (file_exists($path)) {
+        throw new RuntimeException("{$path} sudah ada.");
+    }
+    $command = ['pg_dump', '--format=custom', '--no-owner', '--no-privileges',
+        '--host=' . $c['host'], '--port=' . $c['port'], '--username=' . $c['user'], '--dbname=' . $c['name'], '--file=' . $path];
+    $env = getenv() + ['PGPASSWORD' => $c['pass']];
+    $env['PGPASSWORD'] = $c['pass'];
+    $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
+    if (!is_resource($process)) {
+        throw new RuntimeException('pg_dump tidak dapat dijalankan. Pastikan pg_dump terpasang.');
+    }
+    stream_get_contents($pipes[1]);
+    $stderr = (string) stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    if (proc_close($process) !== 0) {
+        @unlink($path);
+        throw new RuntimeException('pg_dump gagal untuk ' . $c['name'] . ': ' . trim($stderr));
+    }
 }
 
-function dump_database(PDO $connection, string $path): array
+/** @return array<string,int> jumlah baris per tabel, untuk ringkasan */
+function backup_row_counts(PDO $connection): array
 {
-    $handle = fopen($path, 'xb');
-    if ($handle === false) throw new RuntimeException("Tidak dapat membuat {$path}");
+    $tables = $connection->query(
+        "SELECT table_name FROM information_schema.tables
+         WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' ORDER BY table_name"
+    )->fetchAll(PDO::FETCH_COLUMN);
     $counts = [];
-    try {
-        fwrite($handle, "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n");
-        $tables = $connection->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
-        foreach ($tables as $table) {
-            if (!preg_match('/^[A-Za-z0-9_]+$/', (string) $table)) throw new RuntimeException('Nama tabel tidak aman.');
-            $create = $connection->query('SHOW CREATE TABLE `' . $table . '`')->fetch(PDO::FETCH_NUM);
-            fwrite($handle, 'DROP TABLE IF EXISTS `' . $table . "`;\n" . $create[1] . ";\n\n");
-            $rows = $connection->query('SELECT * FROM `' . $table . '`');
-            $count = 0;
-            while ($row = $rows->fetch(PDO::FETCH_ASSOC)) {
-                $columns = array_map(static fn(string $column): string => '`' . $column . '`', array_keys($row));
-                $values = array_map(static fn(mixed $value): string => sql_literal($connection, $value), array_values($row));
-                fwrite($handle, 'INSERT INTO `' . $table . '` (' . implode(',', $columns) . ') VALUES (' . implode(',', $values) . ");\n");
-                $count++;
-            }
-            fwrite($handle, "\n");
-            $counts[(string) $table] = $count;
+    foreach ($tables as $table) {
+        if (!preg_match('/^[A-Za-z0-9_]+$/', (string) $table)) {
+            throw new RuntimeException('Nama tabel tidak aman.');
         }
-        fwrite($handle, "SET FOREIGN_KEY_CHECKS=1;\n");
-    } finally {
-        fclose($handle);
+        $counts[(string) $table] = (int) $connection->query('SELECT COUNT(*) FROM "' . $table . '"')->fetchColumn();
     }
     return $counts;
 }
 
-$websitePath = rtrim($outputDir, '/') . "/almutqon-before-reset-{$stamp}.sql";
-$verifPath = rtrim($outputDir, '/') . "/verif-almutqon-before-reset-{$stamp}.sql";
+$website = ['host' => (string) $host, 'port' => (string) $port, 'name' => (string) $dbname, 'user' => (string) $username, 'pass' => (string) $password];
+$websitePath = rtrim($outputDir, '/') . "/almutqon-before-reset-{$stamp}.dump";
+$verifPath = rtrim($outputDir, '/') . "/verif-almutqon-before-reset-{$stamp}.dump";
+
+backup_pg_dump($website, $websitePath);
+backup_pg_dump(verif_db_config(), $verifPath);
+
 $summary = [
-    'website' => ['path' => $websitePath, 'tables' => dump_database($pdo, $websitePath)],
-    'verif' => ['path' => $verifPath, 'tables' => dump_database($verif, $verifPath)],
+    'website' => ['path' => $websitePath, 'bytes' => filesize($websitePath), 'tables' => backup_row_counts($pdo)],
+    'verif' => ['path' => $verifPath, 'bytes' => filesize($verifPath), 'tables' => backup_row_counts(verif_db_connect())],
 ];
 echo json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
