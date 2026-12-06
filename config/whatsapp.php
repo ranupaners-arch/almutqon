@@ -86,7 +86,6 @@ function send_whatsapp(string $no_wa, string $pesan): array
     $errno = curl_errno($ch);
     $err = curl_error($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
 
     if ($errno !== 0) {
         error_log('[wa] cURL gagal ke ' . $to . ': ' . $err);

@@ -78,7 +78,6 @@ function google_http_post(string $url, array $fields): array
     ]);
     $raw = curl_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
 
     $json = json_decode($raw, true);
     return [
@@ -109,7 +108,6 @@ function google_jwks(): array
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
     $raw = curl_exec($ch);
-    curl_close($ch);
 
     $json = json_decode((string) $raw, true);
     $keys = is_array($json) && isset($json['keys']) ? $json['keys'] : [];
