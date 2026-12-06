@@ -119,7 +119,6 @@ final class VerifClient
         $raw = curl_exec($ch);
         $error = $raw === false ? curl_error($ch) : '';
         $http = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
         return [$http, $raw, $error];
     }
 }
