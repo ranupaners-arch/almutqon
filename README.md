@@ -27,49 +27,62 @@ Platform web untuk lembaga kursus bahasa Arab Al-Mutqon: profil program, pendaft
 
 Kebutuhan: PHP 8.1+ (extension `curl`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo`, `pdo_pgsql`), Docker dengan Docker Compose, dan `openssl`. Semua perintah dijalankan dari folder repo.
 
-### Setup pertama kali
+### Cara cepat dengan `make`
 
-1. Ambil versi terbaru:
+```bash
+git switch main && git pull
+make setup     # sekali di awal
+make dev       # setiap kali mau mengembangkan; Ctrl+C untuk berhenti
+```
 
-   ```bash
-   git switch main
-   git pull
-   ```
+`make setup` membuat `.env` dari `.env.example` dengan password database acak (bila belum ada), menyalakan PostgreSQL di Docker, menjalankan migrasi dan preflight, lalu membuat akun admin lokal `admin@almutqon.local`. Email dan password akun itu disimpan di `~/.almutqon-dev-login` (baca dengan `cat ~/.almutqon-dev-login`). Perintah ini aman diulang: `.env` yang sudah ada tidak ditimpa dan akun admin tidak dibuat dua kali.
 
-2. Buat `.env` dan isi password database acak:
+`make dev` menyalakan database, menjalankan migrasi yang belum, lalu server PHP di port dari `APP_URL` di `.env` (bawaan <http://localhost:8000>).
+
+| Perintah | Fungsi |
+|---|---|
+| `make` | daftar semua perintah |
+| `make setup` | setup sekali di awal |
+| `make dev` | jalankan aplikasi |
+| `make stop` | matikan database (data tetap tersimpan) |
+| `make db` | masuk ke `psql` |
+| `make test` | lint semua file PHP, lalu crawler halaman (database sementara sendiri) |
+| `make reset YA=1` | hapus semua data database lokal lalu setup ulang; `.env` dipertahankan |
+
+Isian lain di `.env` (SMTP, Google OAuth, WhatsApp, verifikasi) boleh kosong; fitur yang kosong dilewati tanpa error.
+
+### Langkah manual (tanpa `make`)
+
+1. Buat `.env` dan isi password database acak:
 
    ```bash
    cp .env.example .env
    sed -i "s/^DB_PASS=.*/DB_PASS=$(openssl rand -hex 16)/" .env
    ```
 
-   Isian lain (SMTP, Google OAuth, WhatsApp, verifikasi) boleh kosong; fitur yang kosong dilewati tanpa error.
-
-3. Nyalakan PostgreSQL dan Adminer. Pertama kali, Docker mengunduh image dulu (beberapa menit):
+2. Nyalakan PostgreSQL dan Adminer. Pertama kali, Docker mengunduh image dulu (beberapa menit):
 
    ```bash
    docker compose up -d
    docker compose ps          # tunggu sampai db berstatus healthy
    ```
 
-4. Buat tabel, lalu periksa:
+3. Buat tabel, lalu periksa (semua baris preflight harus `PASS`):
 
    ```bash
    php database/migrate.php
    php tools/preflight.php --database
    ```
 
-   Semua baris preflight harus `PASS`.
-
-5. Jalankan aplikasi dan biarkan terminal ini terbuka (berhenti dengan Ctrl+C):
+4. Jalankan aplikasi dan biarkan terminal ini terbuka (berhenti dengan Ctrl+C):
 
    ```bash
-   php -S 127.0.0.1:8000 router.php
+   php -d upload_max_filesize=12M -d post_max_size=14M -S 127.0.0.1:8000 router.php
    ```
 
    Buka <http://localhost:8000>. `APP_URL` di `.env` harus sama dengan alamat ini.
 
-6. Buat akun admin. Database baru masih kosong, jadi daftarkan akun biasa lewat tombol daftar di situs, lalu jadikan admin dari terminal lain (ganti emailnya):
+5. Buat akun admin: daftarkan akun biasa lewat tombol daftar di situs, lalu jadikan admin dari terminal lain (ganti emailnya):
 
    ```bash
    docker compose exec db psql -U almutqon -d almutqon \
@@ -78,15 +91,7 @@ Kebutuhan: PHP 8.1+ (extension `curl`, `fileinfo`, `json`, `mbstring`, `openssl`
 
    Masuk lewat <http://localhost:8000/admin/login.php>.
 
-### Pemakaian sehari-hari
-
-```bash
-docker compose up -d                  # nyalakan database
-php database/migrate.php              # jalankan bila ada file baru di database/migrations/
-php -S 127.0.0.1:8000 router.php      # jalankan aplikasi
-```
-
-Matikan dengan Ctrl+C lalu `docker compose down`. Data tetap tersimpan di volume Docker `almutqon_pgdata`. `docker compose down -v` **menghapus seluruh data database lokal**.
+Matikan dengan Ctrl+C lalu `docker compose down`. Data tetap tersimpan di volume Docker. `docker compose down -v` **menghapus seluruh data database lokal**.
 
 ### Melihat isi database
 
@@ -101,7 +106,7 @@ AMQ_ADMIN_EMAIL=email-anda@contoh.com AMQ_ADMIN_PASS='password-anda' \
   php tests/perbaikan.php http://localhost:8000
 ```
 
-Untuk memeriksa bahwa tidak ada halaman yang error, jalankan crawler. Skrip ini menyalakan PostgreSQL sementara di Docker, mengisi semua tabel dengan data uji, lalu membuka setiap halaman sebagai tamu, peserta, pengajar, direktur, dan admin. `.env` dan database lokal tidak disentuh:
+Untuk memeriksa bahwa tidak ada halaman yang error, jalankan `make test` (lint semua file PHP lalu crawler) atau crawler saja. Crawler menyalakan PostgreSQL sementara di Docker, mengisi semua tabel dengan data uji, lalu membuka setiap halaman sebagai tamu, peserta, pengajar, direktur, dan admin. `.env` dan database lokal tidak disentuh:
 
 ```bash
 tests/crawl-halaman.sh
@@ -109,13 +114,13 @@ tests/crawl-halaman.sh
 
 Hasil akhirnya harus `0 bermasalah`. Port bisa diatur lewat `CRAWL_APP_PORT` dan `CRAWL_DB_PORT`.
 
-`tests/perbaikan.php` butuh server dari langkah 5 menyala. Tanpa layanan verifikasi yang berjalan, tiga tes integrasi verifikasi gagal dan bagian e2e verifikasi dilewati; itu wajar.
+`tests/perbaikan.php` butuh server dari `make dev` (atau langkah manual 4) menyala. Tanpa layanan verifikasi yang berjalan, tiga tes integrasi verifikasi gagal dan bagian e2e verifikasi dilewati; itu wajar.
 
 ### Masalah umum
 
-- **Port 5432 sudah dipakai** (PostgreSQL lain di mesin ini): ubah `DB_PORT` di `.env`, misalnya `5434`, lalu `docker compose up -d` lagi.
+- **Port 5432 sudah dipakai** (PostgreSQL lain di mesin ini): ubah `DB_PORT` di `.env`, misalnya `5435`, lalu `make setup` lagi.
 - **`Terjadi gangguan koneksi database`**: database belum menyala atau `DB_*` di `.env` tidak cocok. Cek `docker compose ps`.
-- **Password database diganti setelah volume dibuat**: PostgreSQL tetap memakai password lama. Kembalikan nilai lama di `.env`, atau hapus data dengan `docker compose down -v` lalu ulangi dari langkah 3.
+- **Password database diganti setelah volume dibuat**: PostgreSQL tetap memakai password lama. Kembalikan nilai lama di `.env`, atau hapus data dan setup ulang dengan `make reset YA=1`.
 
 ## Struktur folder
 
