@@ -5,7 +5,8 @@ Panduan ini mempertahankan struktur aplikasi PHP saat ini. Contoh aturan server 
 Contoh minimum Nginx:
 
 ```nginx
-location ~ ^/(config|database|docs|tests|tools|storage)(/|$) { return 404; }
+location ~ ^/(config|database|docs|tests|tools|storage|src)(/|$) { return 404; }
+location / { try_files $uri $uri/ /router.php?$query_string; }
 location ~ /\. { deny all; }
 location ~ ^/assets/(jurnal|materi)(/|$) { return 404; }
 location ~ ^/assets/.*\.(php|phtml|phar|php[0-9]*)$ { return 404; }
