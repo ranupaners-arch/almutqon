@@ -27,7 +27,7 @@ for ($i = 0; $i < $workers; $i++) {
     if ($pid === 0) {
         try {
             $childPdo = new PDO(
-                "mysql:host={$host};port={$port};dbname={$dbname};charset=utf8mb4",
+                "pgsql:host={$host};port={$port};dbname={$dbname}",
                 $username,
                 $password,
                 [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
@@ -69,7 +69,7 @@ for ($i = 0; $i < $workers; $i++) {
 }
 rmdir($dir);
 $cleanupPdo = new PDO(
-    "mysql:host={$host};port={$port};dbname={$dbname};charset=utf8mb4",
+    "pgsql:host={$host};port={$port};dbname={$dbname}",
     $username,
     $password,
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
