@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/auth.php';
 
-$agenda = $pdo->query("SELECT * FROM agenda WHERE tanggal >= CURDATE() ORDER BY tanggal ASC, jam_mulai ASC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
+$agenda = $pdo->query("SELECT * FROM agenda WHERE tanggal >= CURRENT_DATE ORDER BY tanggal ASC, jam_mulai ASC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
 
 $warna = ['global' => 'blue', 'offline' => 'green', 'online' => 'amber', 'dauroh' => 'red'];
 $label = ['global' => 'Global', 'offline' => 'Offline', 'online' => 'Online', 'dauroh' => 'Dauroh'];

@@ -44,20 +44,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $st->execute([$kode, $nama, $tipe, $nilai, $program, $metode, $mulai, $berakhir, $batas === '' ? null : max(1, (int) $batas)]);
                 flash('Diskon berhasil dibuat.');
             } catch (PDOException $e) {
-                flash_error($e->getCode() === '23000' ? 'Kode diskon sudah digunakan.' : 'Diskon tidak dapat disimpan.');
+                flash_error($e->getCode() === '23505' ? 'Kode diskon sudah digunakan.' : 'Diskon tidak dapat disimpan.');
             }
         }
         program_redirect();
     }
     if (isset($_POST['ubah_status_diskon'])) {
         $id = (int) $_POST['ubah_status_diskon'];
-        $pdo->prepare('UPDATE program_discounts SET aktif = IF(aktif = 1, 0, 1) WHERE id = ?')->execute([$id]);
+        $pdo->prepare('UPDATE program_discounts SET aktif = 1 - aktif WHERE id = ?')->execute([$id]);
         flash('Status diskon diperbarui.');
         program_redirect();
     }
 }
 
-$rows = $pdo->query('SELECT * FROM program_prices ORDER BY FIELD(program, "offline", "online", "dauroh"), id')->fetchAll(PDO::FETCH_ASSOC);
+$rows = $pdo->query("SELECT * FROM program_prices ORDER BY CASE program WHEN 'offline' THEN 1 WHEN 'online' THEN 2 WHEN 'dauroh' THEN 3 ELSE 4 END, id")->fetchAll(PDO::FETCH_ASSOC);
 $discounts = $pdo->query('SELECT * FROM program_discounts ORDER BY created_at DESC')->fetchAll(PDO::FETCH_ASSOC);
 pesan_flash();
 $admin_title = 'Harga & Diskon Program';

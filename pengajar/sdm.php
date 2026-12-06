@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_aktif'])) {
 // Pemantauan kinerja (agregat): sebaran status tugas, materi per program, agenda mendatang.
 $kinTugas = $pdo->query("SELECT status_review, COUNT(*) c FROM jurnal_peserta GROUP BY status_review")->fetchAll(PDO::FETCH_KEY_PAIR);
 $kinMateri = $pdo->query("SELECT program, COUNT(*) c FROM materi_kursus GROUP BY program")->fetchAll(PDO::FETCH_KEY_PAIR);
-$kinAgenda = (int) $pdo->query("SELECT COUNT(*) FROM agenda WHERE tanggal >= CURDATE()")->fetchColumn();
+$kinAgenda = (int) $pdo->query("SELECT COUNT(*) FROM agenda WHERE tanggal >= CURRENT_DATE")->fetchColumn();
 $kinPendaftar = $pdo->query("SELECT status_pembayaran, COUNT(*) c FROM pendaftar GROUP BY status_pembayaran")->fetchAll(PDO::FETCH_KEY_PAIR);
 
 $sdm = $pdo->query("SELECT id, staff_id, name, email, peran, id_pengajar, aktif FROM users WHERE peran != 'user' ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
