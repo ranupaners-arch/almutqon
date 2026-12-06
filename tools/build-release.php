@@ -6,8 +6,8 @@ require_once __DIR__ . '/cli-only.php';
 $root = dirname(__DIR__);
 $stamp = date('Ymd-His');
 $target = $root . '/release/almutqon-' . $stamp;
-$directories = ['admin', 'api', 'assets', 'auth', 'components', 'config', 'css', 'database', 'js', 'layouts', 'pages', 'pengajar', 'storage'];
-$files = ['.env.example', '.htaccess', 'index.php', 'README.md', 'DEPLOYMENT.md'];
+$directories = ['admin', 'api', 'assets', 'auth', 'components', 'config', 'css', 'database', 'js', 'layouts', 'pages', 'pengajar', 'src', 'storage'];
+$files = ['.env.example', '.htaccess', 'index.php', 'router.php', 'README.md', 'DEPLOYMENT.md'];
 
 function release_copy_tree(string $source, string $destination): void
 {

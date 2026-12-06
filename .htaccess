@@ -1,7 +1,7 @@
 Options -Indexes
 
 <IfModule mod_alias.c>
-    RedirectMatch 404 ^/(?:config|database|docs|tests|tools|storage)(?:/|$)
+    RedirectMatch 404 ^/(?:config|database|docs|tests|tools|storage|src)(?:/|$)
 </IfModule>
 
 <FilesMatch "^(?:\.env(?:\..*)?|\.git|AGENTS\.md|README\.md|DEPLOYMENT\.md)$">
@@ -13,4 +13,12 @@ Options -Indexes
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# URL bersih: path yang bukan file/folder asli diteruskan ke front controller.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ router.php [L]
 </IfModule>
