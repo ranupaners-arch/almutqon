@@ -1,0 +1,42 @@
+# Database lokal untuk pengembangan. Bukan untuk production.
+# Kredensial dibaca dari .env (DB_NAME, DB_USER, DB_PASS). Port hanya terbuka di 127.0.0.1.
+#
+#   docker compose up -d      nyalakan PostgreSQL dan Adminer
+#   docker compose down       matikan (data tetap ada di volume)
+#   docker compose down -v    matikan dan HAPUS data database lokal
+#
+# Adminer: http://127.0.0.1:8081/?pgsql=db  (pilih sistem PostgreSQL, server db)
+# Samakan versi image dengan PostgreSQL di VPS.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?isi DB_NAME di .env}
+      POSTGRES_USER: ${DB_USER:?isi DB_USER di .env}
+      POSTGRES_PASSWORD: ${DB_PASS:?isi DB_PASS di .env}
+      TZ: Asia/Jakarta
+      PGTZ: Asia/Jakarta
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - almutqon_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  adminer:
+    image: adminer:4
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:8081:8080"
+
+volumes:
+  almutqon_pgdata:
