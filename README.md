@@ -101,6 +101,14 @@ AMQ_ADMIN_EMAIL=email-anda@contoh.com AMQ_ADMIN_PASS='password-anda' \
   php tests/perbaikan.php http://localhost:8000
 ```
 
+Untuk memeriksa bahwa tidak ada halaman yang error, jalankan crawler. Skrip ini menyalakan PostgreSQL sementara di Docker, mengisi semua tabel dengan data uji, lalu membuka setiap halaman sebagai tamu, peserta, pengajar, direktur, dan admin. `.env` dan database lokal tidak disentuh:
+
+```bash
+tests/crawl-halaman.sh
+```
+
+Hasil akhirnya harus `0 bermasalah`. Port bisa diatur lewat `CRAWL_APP_PORT` dan `CRAWL_DB_PORT`.
+
 `tests/perbaikan.php` butuh server dari langkah 5 menyala. Tanpa layanan verifikasi yang berjalan, tiga tes integrasi verifikasi gagal dan bagian e2e verifikasi dilewati; itu wajar.
 
 ### Masalah umum
