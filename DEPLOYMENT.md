@@ -55,7 +55,7 @@ Jalankan migrasi:
 php database/migrate.php
 ```
 
-Runner mencatat migrasi yang selesai pada tabel `schema_migrations`. Migrasi lama tetap idempoten, tetapi backup wajib tersedia sebelum dijalankan pada database existing.
+Runner menjalankan tiap file `database/migrations/*.sql` dalam satu transaksi dan mencatatnya di tabel `schema_migrations`. Backup (`pg_dump`) wajib tersedia sebelum dijalankan pada database existing.
 
 ## 5. Buat paket release
 
