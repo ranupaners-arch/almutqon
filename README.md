@@ -18,20 +18,22 @@ Platform web untuk lembaga kursus bahasa Arab Al-Mutqon: profil program, pendaft
 ## Tech stack
 
 - PHP 8.1+ (native, tanpa framework)
-- MySQL 8 / MariaDB yang kompatibel, via PDO
+- PostgreSQL 16, via PDO (`pdo_pgsql`)
 - HTML, CSS, JavaScript vanilla
 - Apache dengan `.htaccess` (atau aturan Nginx yang setara)
 - Tanpa dependency Composer/npm — PDF, QR code, dan klien SMTP ditulis sendiri
 
 ## Menjalankan secara lokal
 
-Kebutuhan sistem: PHP 8.1+, MySQL/MariaDB, extension `curl`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo`, `pdo_mysql`.
+Kebutuhan sistem: PHP 8.1+ (extension `curl`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo`, `pdo_pgsql`) dan Docker untuk database lokal.
 
-1. Salin `.env.example` menjadi `.env`.
-2. Isi konfigurasi database lokal (dan fitur lain seperti SMTP, Google OAuth, WhatsApp, donasi sesuai kebutuhan).
-3. Jalankan `php database/migrate.php`.
-4. Arahkan document root ke direktori proyek.
-5. Buka URL yang diatur melalui `APP_URL`.
+1. Salin `.env.example` menjadi `.env`, lalu ganti `DB_PASS` dengan password lokal Anda.
+2. Nyalakan database: `docker compose up -d` (PostgreSQL di `127.0.0.1:5432`, Adminer di <http://127.0.0.1:8081/?pgsql=db>).
+3. Jalankan migrasi: `php database/migrate.php`.
+4. Jalankan aplikasi: `php -S 127.0.0.1:8000 router.php`.
+5. Buka <http://localhost:8000>. Pastikan `APP_URL` di `.env` sama dengan alamat ini.
+
+Data database lokal disimpan di volume Docker `almutqon_pgdata`. `docker compose down -v` menghapusnya.
 
 Periksa kebutuhan runtime dengan:
 

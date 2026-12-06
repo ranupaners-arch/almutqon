@@ -19,7 +19,7 @@ function preflight_result(bool $ok, string $label, string $detail = ''): void
 }
 
 preflight_result(version_compare(PHP_VERSION, '8.1.0', '>='), 'PHP minimal 8.1', PHP_VERSION);
-foreach (['curl', 'fileinfo', 'json', 'mbstring', 'openssl', 'pdo', 'pdo_mysql'] as $extension) {
+foreach (['curl', 'fileinfo', 'json', 'mbstring', 'openssl', 'pdo', 'pdo_pgsql'] as $extension) {
     preflight_result(extension_loaded($extension), 'Extension ' . $extension);
 }
 
