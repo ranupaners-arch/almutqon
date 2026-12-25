@@ -11,7 +11,8 @@ if ($row === false) {
     http_response_code(404);
     ?><!doctype html><html lang="id"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Struk Tidak Ditemukan</title></head>
+    <title>Struk Tidak Ditemukan</title>
+<meta name="robots" content="noindex,nofollow"></head>
     <body style="font-family:sans-serif;text-align:center;padding:60px 20px;">
         <h1>Struk tidak ditemukan</h1>
         <p>Periksa kembali nomor invoice Anda, atau hubungi admin:<br>
@@ -40,6 +41,7 @@ $metodeBayar = match ($row['metode_pembayaran']) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Struk <?= htmlspecialchars($no) ?> — AL MUTQON</title>
+<meta name="robots" content="noindex,nofollow">
 <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #eef1f5; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:#111; }

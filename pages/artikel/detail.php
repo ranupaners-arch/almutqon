@@ -15,6 +15,12 @@ $base = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? '');
 $shareUrl = $base . $_SERVER['REQUEST_URI'];
 $shareTitle = $artikel['judul'] ?? 'Al-Mutqon Arabic Learning';
 $shareText = 'Al-Mutqon: ' . $shareTitle;
+$seoTitle = $shareTitle . ' — Al-Mutqon Arabic Learning';
+$seoPlain = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($artikel['konten'] ?? ''))));
+$seoDescription = $seoPlain !== ''
+    ? mb_substr($seoPlain, 0, 155, 'UTF-8')
+    : 'Artikel Al-Mutqon Arabic Learning seputar bahasa Arab dan pembelajaran.';
+$seoCanonicalPath = '/pages/artikel/detail.php?id=' . $id;
 
 include __DIR__ . '/../../layouts/header.php'; 
 ?>

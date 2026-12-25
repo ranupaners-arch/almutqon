@@ -3,6 +3,8 @@
 $currentPage = 'tentang'; 
 
 require_once __DIR__ . '/../../config/database.php';
+$seoTitle = 'Tentang Kami — Al-Mutqon Arabic Learning';
+$seoDescription = 'Mengenal lebih dekat Al-Mutqon, mitra perjalanan Anda dalam membuka cakrawala ilmu bahasa Arab dan membangun karakter.';
 include __DIR__ . '/../../layouts/header.php'; 
 ?>
 

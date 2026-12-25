@@ -3,6 +3,8 @@
 $currentPage = 'program'; 
 
 require_once __DIR__ . '/../../config/database.php';
+$seoTitle = 'Dauroh Umum — Al-Mutqon Arabic Learning';
+$seoDescription = 'Dauroh Umum Al-Mutqon adalah program pembelajaran bahasa Arab intensif dengan tema spesifik dan periode tertentu untuk pendalaman materi dalam waktu singkat.';
 include __DIR__ . '/../../layouts/header.php'; 
 ?>
 

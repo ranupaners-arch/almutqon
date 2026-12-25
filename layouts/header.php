@@ -4,6 +4,16 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 require_once __DIR__ . '/../config/database.php';
 $currentUser = $_SESSION['user'] ?? null;
+// SEO per halaman: halaman dapat mengisi $seoTitle, $seoDescription,
+// $seoCanonicalPath, dan $seoNoindex sebelum include layout ini.
+$seoTitle = $seoTitle ?? 'Al-Mutqon Arabic Learning — Menyalakan Cahaya Ilmu, Membangun Masa Depan';
+$seoDescription = $seoDescription ?? 'Al-Mutqon hadir untuk membuka akses pendidikan, memperluas kesempatan belajar, dan membantu generasi muda tumbuh dengan ilmu, karakter, dan masa depan yang lebih baik.';
+$seoPath = $seoCanonicalPath ?? (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+if ($seoPath === '/index.php') {
+    $seoPath = '/';
+}
+$seoCanonical = 'https://almutqon.id' . $seoPath;
+$seoImage = 'https://almutqon.id/assets/2.png';
 $_theme = 'light';
 if ($currentUser && isset($currentUser['id'])) {
     $stmtTheme = $pdo->prepare('SELECT theme FROM users WHERE id = ?');
@@ -18,14 +28,25 @@ if ($currentUser && isset($currentUser['id'])) {
     <script>try{if(document.documentElement.getAttribute('data-theme')==='system'){document.documentElement.setAttribute('data-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}}catch(e){}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Al-Mutqon Arabic Learning — Menyalakan Cahaya Ilmu, Membangun Masa Depan</title>
-    <meta name="description" content="Al-Mutqon hadir untuk membuka akses pendidikan, memperluas kesempatan belajar, dan membantu generasi muda tumbuh dengan ilmu, karakter, dan masa depan yang lebih baik.">
+    <title><?= htmlspecialchars($seoTitle, ENT_QUOTES, 'UTF-8') ?></title>
+    <meta name="description" content="<?= htmlspecialchars($seoDescription, ENT_QUOTES, 'UTF-8') ?>">
     <meta name="author" content="Al-Mutqon Arabic Learning">
-    
+    <link rel="canonical" href="<?= htmlspecialchars($seoCanonical, ENT_QUOTES, 'UTF-8') ?>">
+    <?php if (!empty($seoNoindex)): ?>
+    <meta name="robots" content="noindex,nofollow">
+    <?php endif; ?>
+
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Al-Mutqon Arabic Learning — Menyalakan Cahaya Ilmu, Membangun Masa Depan">
-    <meta property="og:description" content="Membuka akses pendidikan, memperluas kesempatan belajar, dan membantu generasi muda tumbuh dengan ilmu, karakter, dan masa depan yang lebih baik.">
+    <meta property="og:site_name" content="Al-Mutqon Arabic Learning">
+    <meta property="og:url" content="<?= htmlspecialchars($seoCanonical, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:title" content="<?= htmlspecialchars($seoTitle, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:description" content="<?= htmlspecialchars($seoDescription, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:image" content="<?= htmlspecialchars($seoImage, ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= htmlspecialchars($seoTitle, ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="twitter:description" content="<?= htmlspecialchars($seoDescription, ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="twitter:image" content="<?= htmlspecialchars($seoImage, ENT_QUOTES, 'UTF-8') ?>">
     
     <!-- Favicon & Fonts -->
     <link rel="icon" type="image/png" href="/assets/favicon.png?v=20260919a">

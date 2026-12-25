@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Pengajar — Almutqon</title>
+    <meta name="robots" content="noindex,nofollow">
     <link rel="icon" type="image/png" href="/assets/favicon.png?v=20260919a">
     <link rel="shortcut icon" href="/assets/favicon.ico?v=20260919a">
     <link rel="preconnect" href="https://fonts.googleapis.com">

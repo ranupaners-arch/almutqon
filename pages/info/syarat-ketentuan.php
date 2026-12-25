@@ -1,6 +1,8 @@
 <?php
 // pages/info/syarat-ketentuan.php — syarat & ketentuan layanan ALMUTQON.
 require_once __DIR__ . '/../../config/database.php';
+$seoTitle = 'Syarat & Ketentuan — Al-Mutqon Arabic Learning';
+$seoDescription = 'Syarat dan ketentuan layanan Al-Mutqon Arabic Learning, meliputi pendaftaran, pembayaran, kegiatan belajar, dan tata tertib.';
 include __DIR__ . '/../../layouts/header.php';
 ?>
 

@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../../config/database.php'; 
+$seoTitle = 'Artikel — Al-Mutqon Arabic Learning';
+$seoDescription = 'Kumpulan artikel Al-Mutqon seputar bahasa Arab dan pembelajaran, untuk menemani proses belajar dan murojaah.';
 include __DIR__ . '/../../layouts/header.php'; 
 
 // ---------- Filter kategori & pagination ----------
