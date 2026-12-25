@@ -1,6 +1,8 @@
 <?php
 // pages/info/kebijakan-privasi.php — kebijakan privasi data pengguna ALMUTQON.
 require_once __DIR__ . '/../../config/database.php';
+$seoTitle = 'Kebijakan Privasi — Al-Mutqon Arabic Learning';
+$seoDescription = 'Kebijakan privasi Al-Mutqon Arabic Learning: data yang dikumpulkan, penggunaannya, keamanan, dan hak pengguna.';
 include __DIR__ . '/../../layouts/header.php';
 ?>
 

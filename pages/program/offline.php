@@ -3,6 +3,8 @@
 $currentPage = 'program'; 
 
 require_once __DIR__ . '/../../config/database.php';
+$seoTitle = 'Program Offline — Al-Mutqon Arabic Learning';
+$seoDescription = 'Belajar bahasa Arab secara tatap muka di Al-Mutqon Offline dengan pengalaman pembelajaran yang interaktif, intensif, dan personal.';
 include __DIR__ . '/../../layouts/header.php'; 
 ?>
 

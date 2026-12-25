@@ -20,7 +20,8 @@ if (!$row || !$allowed) {
     http_response_code(404);
     ?><!doctype html><html lang="id"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Pengajuan Tidak Ditemukan</title></head>
+    <title>Pengajuan Tidak Ditemukan</title>
+<meta name="robots" content="noindex,nofollow"></head>
     <body style="font-family:sans-serif;text-align:center;padding:60px 20px;">
         <h1>Pengajuan tidak ditemukan</h1>
         <p>Link tidak valid atau Anda bukan pemilik pengajuan ini.<br>
@@ -59,6 +60,7 @@ $metodeBayarLabel = match ($mb) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status Pengajuan — AL MUTQON</title>
+<meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="/css/base.css?v=20260917h">
 <link rel="stylesheet" href="/css/layout.css?v=20260917h">
 <link rel="stylesheet" href="/css/components.css?v=20260917h">

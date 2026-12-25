@@ -1,6 +1,8 @@
 <?php
 // pages/info/faq.php — pertanyaan yang sering ditanyakan seputar program & pembayaran.
 require_once __DIR__ . '/../../config/database.php';
+$seoTitle = 'Pertanyaan Umum (FAQ) — Al-Mutqon Arabic Learning';
+$seoDescription = 'Jawaban atas hal yang paling sering ditanyakan seputar program dan pembayaran di Al-Mutqon Arabic Learning.';
 include __DIR__ . '/../../layouts/header.php';
 ?>
 
