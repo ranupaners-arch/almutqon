@@ -101,3 +101,7 @@ Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with rea
 ## Director overview pilot
 
 /portal/direktur now shows read-only global registration counts following admin/index.php payment filters. Counts represent registrations, not unique users. The existing director role gate remains separate from admin. Academic work links back to the shared teacher dashboard. HR, detailed reports and write operations remain pending.
+
+## Participant registration pilot
+
+/login links to /register. Guest form uses the shared member sequence, bcrypt and session rotation. Compared with auth/register.php this is a Laravel form redirect, not a legacy JSON replacement. Require six characters and reject passwords above bcrypt's 72-byte limit. Existing unlinked enrollment emails require assisted verification because legacy ownership falls back to email. Complete email verification and concurrent ownership reconciliation before rollout. OAuth and password recovery remain pending.

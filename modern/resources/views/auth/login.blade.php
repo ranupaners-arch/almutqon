@@ -5,7 +5,7 @@
 <main style="max-width:400px;margin:8vh auto;background:white;border:1px solid #dce4dc;border-radius:12px;padding:24px">
 <p style="color:#166534;font-weight:700">AL MUTQON · PILOT</p>
 <h1>Masuk MyAlmutqon</h1>
-<p>Gunakan akun existing. Login Google belum dimigrasikan.</p>
+<p>Belum punya akun? <a href="{{ route('register') }}">Daftar sebagai peserta</a></p>
 @if ($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
 <form method="post" action="{{ url('/login') }}">
 @csrf

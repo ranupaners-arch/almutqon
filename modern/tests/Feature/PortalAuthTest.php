@@ -77,4 +77,28 @@ final class PortalAuthTest extends TestCase
         $this->actingAs($this->account('admin'))->get('/portal/admin')->assertOk();
         $this->get('/portal/direktur')->assertForbidden();
     }
+
+    public function test_guest_registration_and_legacy_record_protection(): void
+    {
+        $this->get('/login')->assertSee(route('register'));
+        $this->get('/register')->assertOk()->assertSee('name="password"', false);
+        $email = bin2hex(random_bytes(8)).'@example.test';
+        $input = ['name'=>'Student', 'email'=>$email, 'password'=>'test-password-123'];
+        $this->post('/register', ['password'=>'short'] + $input)->assertSessionHasErrors('password');
+        DB::table('pendaftar')->insert([
+            'user_email'=>'old-'.$email, 'program'=>'online', 'nama'=>'Old', 'whatsapp'=>'0',
+        ]);
+        $this->post('/register', ['email'=>'old-'.$email] + $input)->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->post('/register', $input + ['peran'=>'direktur'])->assertRedirect(route('portal'));
+        $user = User::where('email', $email)->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('user', $user->peran);
+        $this->assertNotEmpty($user->member_id);
+        $this->assertTrue(password_verify($input['password'], $user->password));
+        $this->get('/portal/peserta')->assertOk();
+        $this->post('/logout');
+        $this->post('/register', $input)->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
 }
