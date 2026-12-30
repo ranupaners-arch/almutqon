@@ -11,9 +11,9 @@ by this ledger. Verif is a separate migration stream.
 | Identity | Adapter passed CI (52769470232) | Existing ID, sequence, rollback, concurrency tests pass |
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
 | Enrollment / finance | Enrollment CI passed; internal payment service passed CI (52771626446) | Legacy price, discount, invoice and payment parity |
-| Integration | Pending | Verif API contract, retry, revoke, notifications and PDF parity |
-| Portal | Read-only student and teacher home passed CI (52771626446) | Feature parity, mobile UI, accessibility, authorization tests |
-| Verif | Pending | Separate branch and contract tests, old URLs/token/PDF preserved |
+| Integration | Receipt retry and real-client Verif contract passed; notification parity pending | Verif API contract, retry, revoke, notifications and PDF parity |
+| Portal | Dashboard, academic workflow and gated finance forms passed CI (52776531611); remaining modules pending | Feature parity, mobile UI, accessibility, authorization tests |
+| Verif | Public lookup, document/staff API and original HTTP contract passed in separate repo; human staff UI pending | Separate branch and contract tests, old URLs/token/PDF preserved |
 | Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
 
 ## Dashboard inventory and migration mapping
@@ -89,4 +89,11 @@ Laravel pilot now supports private material and assignment download, assignment 
 
 ## Frontend and finance portal
 
-Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with reactive program filtering; the rest of portal Blade views keep their shared shell. Finance portal provides internal enrollment and admin confirm/cancel forms, disabled by default via FINANCE_PILOT_ENABLED. Receipts require ownership/admin and paid state. No payment instructions, outbound notifications or live processing until configured and validated. CI builds CSS; lockfiles need to be committed before release.
+Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with reactive program filtering; the rest of portal Blade views keep their shared shell. Finance portal provides internal enrollment and admin confirm/cancel forms, disabled by default via FINANCE_PILOT_ENABLED. Receipts require ownership/admin and paid state. No payment instructions, outbound notifications or live processing until configured and validated. CI builds CSS using npm ci; Composer and npm lockfiles are committed and validated (52776531611).
+
+## Validated checkpoint — 2026-12-30
+
+- Almutqon tested revision `4239e520e802cf8dfa522c872ab5ffe930c33e3b`, CI 52776531611.
+- Verif tested revision `29bed81c9fe7ac0e7f6a673e4ccbc27cca79111a`, CI 52776614248: original HTTP contract 50/50 against Laravel and actual client contract 5/5.
+- Both migration branches are separate from main and production. This is not feature-complete or approved for cutover.
+- Remaining: public registration and account recovery/OAuth; account and staff administration; teacher material management, calendar writes, mentoring, reporting and director/HR; other public pages, donations, notifications and payment-channel parity; full UI/accessibility/storage testing; Verif human staff portal and camera QR UI; reconciliation, concurrency/outage and rollback rehearsal on a staging copy. Smart Card NFC, Midad and multi-role are later work, not implied by the pilot.

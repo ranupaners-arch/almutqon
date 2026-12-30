@@ -1,65 +1,26 @@
-# Al-Mutqon 2.0 — Laravel pilot (phase 1)
+# Al-Mutqon 2.0 — Laravel migration pilot
 
-Laravel 13 / PHP >= 8.3 / PostgreSQL 16. This is a separate, local/staging
-application, not the new production entry point. No legacy routes or
-write operations have been moved yet. The legacy release builder excludes
-this directory. Keep it outside the legacy public root in deployed environments.
+Laravel 13, PHP 8.3+, PostgreSQL 16, Blade, Livewire 4 and Tailwind CSS 4. This is a separate application in modern/, not the production entry point. The legacy release builder excludes it. The original SQL migration runner still owns the database schema.
 
 ## Local development
 
-Use a disposable PostgreSQL database, never production. From the repository
-root, follow the existing README to configure a local .env, start Docker
-Compose and run php database/migrate.php. The original SQL migration
-runner remains the sole owner of the existing schema.
-
-Then:
+Use a disposable PostgreSQL database. Apply the original SQL migrations from the repository root as described in the legacy README. Then:
 
     cd modern
     cp .env.example .env
-    # Set DB_DATABASE / DB_USERNAME / DB_PASSWORD to match local legacy
-    # DB_NAME / DB_USER / DB_PASS. Do not reuse production secrets.
+    # Set disposable DB_DATABASE, DB_USERNAME and DB_PASSWORD.
     composer install
+    npm ci
+    npm run build
     php artisan key:generate
     php artisan serve --host=127.0.0.1 --port=8002
 
-Check GET http://127.0.0.1:8002/up and
-GET http://127.0.0.1:8002/api/v1/programs.
-The health endpoint tests framework boot, not database readiness.
-The catalog returns only active program_prices rows, with integer rupiah
-amounts and null optional fields. It intentionally does not reproduce
-the legacy pricing fallback, discount or enrollment calculation yet.
-A database failure must not silently expose stale fallback prices.
+Visit /up, /api/v1/programs, / and /login. /up checks application boot, not database readiness. Use test-only accounts. Finance writes require FINANCE_PILOT_ENABLED and must never be enabled on the live database while legacy writers operate.
 
-## Tests
+## Tests and status
 
-Run composer test in modern/ after applying the legacy SQL migrations
-to a disposable local database. Existing identity and concurrency tests
-still run from the repository root. The pilot test reads program_prices
-and verifies GET output plus rejection of POST. Do not run Laravel
-destructive migration commands against the shared legacy schema.
+GitHub Actions runs the existing identity/concurrency checks, Laravel feature suite on disposable PostgreSQL, and asset build. For local testing use modern/scripts/test-pilot.sh with its isolated test environment (see script and workflow). Never run destructive Laravel migration commands against the existing database.
 
-The pilot uses no authentication or customer data endpoints. Use a
-least-privilege read-only PostgreSQL account if connecting to a staging copy.
-Do not route public production traffic to the pilot.
-Use modern/public as the only document root on a separately configured
-server; never publish modern/ itself, vendor, config or .env.
-Composer lockfile must be generated and committed after a successful
-dependency resolution before a reproducible deployment.
+Implemented and tested: catalog, identity adapter, legacy password login and role checks, pricing/enrollment service, payment confirmation/cancellation with outbox, protected receipt, student/teacher dashboards, private academic downloads, assignment workflow, grading, RPP and attendance; public Livewire catalog and gated finance forms. The independent Verif Laravel pilot preserves the original document and staff HTTP APIs, public lookup and signed PDF downloads.
 
-## Next migration gates
-
-1. Confirm VPS PHP version/extensions; install dependencies and pass pilot tests.
-2. Add regression fixtures for pricing, discounts, enrollment and identity IDs.
-3. Port identity and enrollment services preserving PostgreSQL transactions.
-4. Migrate authentication/authorization, preserving password hashes and roles;
-   plan session transition explicitly.
-5. Port payment/invoice, notifications and Verif outbox with contract tests.
-6. Port public pages and then portal; implement Livewire/Tailwind after
-   backend parity and design review.
-7. Rehearse backup, staging data reconciliation and rollback before cutover.
-8. Keep Verif as an independent service and preserve all existing API paths,
-   tokens, verification URLs and QR codes. No Verif changes in this phase.
-
-References: https://laravel.com/docs/13.x/releases,
-https://laravel.com/docs/13.x/routing,
-https://laravel.com/docs/13.x/database.
+See docs/MIGRATION.md for the scope, verified revisions and missing feature parity. See docs/CUTOVER.md for staging and rollout gates. Do not deploy as a replacement until these gates pass.
