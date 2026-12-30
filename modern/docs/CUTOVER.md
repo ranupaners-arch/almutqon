@@ -15,3 +15,18 @@ No live server, production data, DNS or secrets have been accessed or modified b
 - Compare old public URL inventory, metadata, canonical tags, indexing and redirects, including PHP-style paths. Preserve IDs and verify payment, invoice, certificate, PDF and QR links against both applications using synthetic fixtures. Keep Verif independent.
 - Keep PARTICIPANT_RECOVERY_ENABLED=false until an isolated exercise with a trusted APP_URL and captured mail. Verify expiry, replay, competing requests, session invalidation, and that staff stay on the synchronized legacy path. Disable the flag and reconcile outstanding tokens before routing back. Never run both recovery writers simultaneously.
 - Validate role navigation, staff deactivation, failure-only login limits and photo QR fallback on mobile. Confirm web server sends legacy-style .php routes to Laravel in staging only. No production routing or DNS changes are authorized by this checklist.
+
+
+## Final pilot verification and cutover status
+
+| Area | Evidence-based state |
+|---|---|
+| Al-Mutqon Laravel pilot | Branch HEAD `887f34dc726e2dd5b120c19d5617f9b12751f3f0`; Actions run #81 (52863779299) passed. CI installs committed Composer/npm locks, runs feature checks on disposable PostgreSQL and builds assets. OAuth driver and callback behavior use synthetic configuration/fakes; no Google request is made. |
+| Verif Laravel pilot | Separate branch HEAD `7424eece1dc2bc6e9e87eee3eb6415c5709019d1`; Actions run #87 (52857499984) passed. The run is CI evidence only; this is not browser or staging acceptance. |
+| Browser/UI acceptance | Not run. This verification environment has no running Laravel/legacy app and no PHP/Composer runtime to launch one. Chromium alone cannot exercise the application. CI feature tests do not establish mobile viewport, accessibility, deployed routing or real storage behavior. |
+
+The code and CI cover the Laravel pilot areas listed in MIGRATION.md and the Verif pilot described in its README, including public verification and staff/operator flows. They do not establish complete legacy parity. The PHP README still identifies these important gaps or staging checks: public institution/program pages and blog/articles; manual donations; full admin handling of registrations, payments, donations, journals, teachers and articles; legacy payment instructions/status screens and WhatsApp registration/payment/reminder delivery; exact PHP-style URL and metadata behavior; device layout and accessibility; and deployed private/public file paths. Reconcile these against the route/action inventory before replacing any legacy entry point.
+
+Google OAuth remains disabled by default. Linking an existing password account by matching email is denied; authenticated re-verification policy is still a product/security decision. Finance and outbound notifications remain gated. No live provider, email, WhatsApp, payment, production database or production server was used in CI or this review.
+
+Before cutover, run the browser, storage, URL, accessibility, reconciliation and rollback exercises above on isolated staging with synthetic/anonymized data and sandbox providers. Rollback remains: stop new writes and workers, preserve audit/outbox, reconcile writes made since switch, then route back to legacy; restore database/files only as a coordinated last resort after evaluating data loss. These pilot results do not authorize deployment.
