@@ -59,7 +59,7 @@ final class AcademicWorkflowTest extends TestCase
             $this->assertFileExists($stored);
             $this->actingAs($director)->get('/portal/pengajar/materi')->assertOk();
             $this->actingAs($student)->get('/portal/pengajar/materi')->assertForbidden();
-            $this->post('/portal/pengajar/materi',['judul'=>'Invalid','program'=>'offline',
+            $this->actingAs($teacher)->post('/portal/pengajar/materi',['judul'=>'Invalid','program'=>'offline',
                 'file_materi'=>UploadedFile::fake()->create('malware.txt',1,'text/plain')])->assertSessionHasErrors('file_materi');
         }finally{
             foreach(glob($root.'/materi/*')?:[] as $file)unlink($file);
