@@ -48,7 +48,7 @@ jobs:
       - name: Build frontend
         working-directory: modern
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run build
       - name: Save resolved dependencies and CSS
         uses: actions/upload-artifact@v4
@@ -59,12 +59,3 @@ jobs:
             modern/package-lock.json
             modern/public/build/app.css
           retention-days: 7
-      - name: Export public dependency lockfiles for migration review
-        working-directory: modern
-        run: |
-          echo 'LOCK-COMPOSER-BEGIN'
-          base64 -w 4096 composer.lock | sed 's/^/LOCK-COMPOSER:/'
-          echo 'LOCK-COMPOSER-END'
-          echo 'LOCK-NPM-BEGIN'
-          base64 -w 4096 package-lock.json | sed 's/^/LOCK-NPM:/'
-          echo 'LOCK-NPM-END'
