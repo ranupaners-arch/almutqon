@@ -32,6 +32,9 @@ Route::middleware('guest')->group(function (): void {
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', ActiveRole::class])->group(function (): void {
     Route::get('/portal', fn (Request $request) => view('portal.home', ['account' => $request->user()]))->name('portal');
+    Route::get('/portal/profil',[\\App\\Http\\Controllers\\AccountProfileController::class,'show'])->name('portal.profile');
+    Route::post('/portal/profil',[\\App\\Http\\Controllers\\AccountProfileController::class,'update'])->name('portal.profile.update');
+    Route::post('/portal/profil/email',[\\App\\Http\\Controllers\\AccountProfileController::class,'updateEmail'])->name('portal.profile.email');
     Route::get('/portal/peserta', [PortalDashboardController::class, 'student'])
         ->middleware(ActiveRole::class.':user')->name('portal.student');
     Route::get('/portal/pengajar', [PortalDashboardController::class, 'teacher'])
