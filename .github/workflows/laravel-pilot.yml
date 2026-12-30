@@ -1,0 +1,44 @@
+name: Laravel migration pilot
+on:
+  push:
+    branches: ['migration/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: almutqon_migration_test
+          POSTGRES_USER: migration_test
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_NAME: almutqon_migration_test
+      DB_USER: migration_test
+      DB_PASS: local_ci_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, pcntl, mbstring, curl, dom, xml
+          tools: composer:v2
+          coverage: none
+      - name: Validate legacy schema and Laravel pilot
+        run: bash modern/scripts/test-pilot.sh
