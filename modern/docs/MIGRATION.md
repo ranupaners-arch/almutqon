@@ -97,3 +97,7 @@ Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with rea
 - Verif tested revision `29bed81c9fe7ac0e7f6a673e4ccbc27cca79111a`, CI 52776614248: original HTTP contract 50/50 against Laravel and actual client contract 5/5.
 - Both migration branches are separate from main and production. This is not feature-complete or approved for cutover.
 - Remaining: public registration and account recovery/OAuth; account and staff administration; teacher material management, calendar writes, mentoring, reporting and director/HR; other public pages, donations, notifications and payment-channel parity; full UI/accessibility/storage testing; Verif human staff portal and camera QR UI; reconciliation, concurrency/outage and rollback rehearsal on a staging copy. Smart Card NFC, Midad and multi-role are later work, not implied by the pilot.
+
+## Director overview pilot
+
+/portal/direktur now shows read-only global registration counts following admin/index.php payment filters. Counts represent registrations, not unique users. The existing director role gate remains separate from admin. Academic work links back to the shared teacher dashboard. HR, detailed reports and write operations remain pending.

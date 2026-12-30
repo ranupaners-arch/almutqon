@@ -28,6 +28,18 @@ final class PortalDashboardController
             ->limit(30)->get(['id','judul_jurnal','status_review','nilai']);
         return view('portal.student',compact('account','enrollments','paid','materials','agenda','attendance','tasks'));
     }
+    public function director(): View
+    {
+        $summary = DB::table('pendaftar')->selectRaw("
+            COUNT(*) AS total,
+            COUNT(*) FILTER (WHERE status_pembayaran = 'pending') AS pending,
+            COUNT(*) FILTER (WHERE status_pembayaran = 'belum') AS unpaid,
+            COUNT(*) FILTER (WHERE status_pembayaran = 'lunas') AS paid
+        ")->first();
+
+        return view('portal.director', compact('summary'));
+    }
+
     public function teacher(Request $request): View
     {
         $account=$request->user();

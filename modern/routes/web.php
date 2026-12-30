@@ -19,7 +19,7 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
         ->middleware(ActiveRole::class.':user')->name('portal.student');
     Route::get('/portal/pengajar', [PortalDashboardController::class, 'teacher'])
         ->middleware(ActiveRole::class.':'.implode(',', User::STAFF_ROLES))->name('portal.teacher');
-    Route::get('/portal/direktur', fn () => response('Area direktur (pilot)'))
+    Route::get('/portal/direktur', [PortalDashboardController::class, 'director'])
         ->middleware(ActiveRole::class.':direktur')->name('portal.director');
     Route::get('/portal/admin', [FinancePortalController::class,'admin'])
         ->middleware(ActiveRole::class.':admin')->name('portal.admin');

@@ -68,7 +68,11 @@ final class PortalAuthTest extends TestCase
     }
     public function test_director_and_admin_distinct(): void
     {
-        $this->actingAs($this->account('direktur'))->get('/portal/direktur')->assertOk();
+        $this->actingAs($this->account('direktur'))->get('/portal')->assertOk()->assertSee(route('portal.director'));
+        $this->get('/portal/direktur')->assertOk()->assertSee('Ringkasan pendaftaran')
+            ->assertSee(route('portal.teacher'))->assertViewHas('summary', fn ($s) =>
+                (int) $s->paid === DB::table('pendaftar')->where('status_pembayaran', 'lunas')->count()
+            );
         $this->get('/portal/admin')->assertForbidden();
         $this->actingAs($this->account('admin'))->get('/portal/admin')->assertOk();
         $this->get('/portal/direktur')->assertForbidden();

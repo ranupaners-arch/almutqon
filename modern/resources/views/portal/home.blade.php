@@ -12,6 +12,6 @@
 @if ($account->peran === 'direktur')<a href="{{ route('portal.director') }}">Area direktur</a>@endif
 @if ($account->peran === 'admin')<a href="{{ route('portal.admin') }}">Area admin</a>@endif
 </nav>
-<p>Halaman ini adalah fondasi otorisasi. Dashboard akademik belum dipindahkan.</p>
+<p>Pilih area sesuai peran Anda.</p>
 <form method="post" action="{{ route('logout') }}">@csrf<button>Keluar</button></form>
 </body></html>
