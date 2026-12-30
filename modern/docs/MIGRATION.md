@@ -12,7 +12,7 @@ by this ledger. Verif is a separate migration stream.
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
 | Enrollment / finance | Enrollment CI passed; internal payment service passed CI (52771626446) | Legacy price, discount, invoice and payment parity |
 | Integration | Receipt retry and real-client Verif contract passed; notification parity pending | Verif API contract, retry, revoke, notifications and PDF parity |
-| Portal | Student calendar month UI, admin agenda, mentoring and director SDM pilots added; pending CI for this revision | Wider student/teacher parity and staging |
+| Portal | Interactive student calendar, admin agenda, mentoring and director SDM pilots passed CI #73 (615fc59) | Wider student/teacher parity and staging |
 | Verif | Public lookup, document/staff API, staff profile/recovery, invoices, number recap and audit pilot passed CI in separate repo | SMTP staging, broader reports and visual parity |
 | Staging | Pending | Browser/device, storage paths and accessibility on disposable staging |
 | Verif | Public lookup, document/staff API and original HTTP contract passed in separate repo; human staff UI pending | Separate branch and contract tests, old URLs/token/PDF preserved |
