@@ -130,7 +130,7 @@ final class PortalAuthTest extends TestCase
         $director=$this->account('direktur');
         $teacher=$this->account('pengajar');
         $this->actingAs($director)->get('/portal/direktur/sdm')->assertOk()
-            ->assertSee('SDM &amp; Kinerja')->assertSee($teacher->name);
+            ->assertSee('SDM & Kinerja')->assertSee($teacher->name);
         $this->actingAs($teacher)->get('/portal/direktur/sdm')->assertForbidden();
         $this->post('/portal/direktur/sdm',['toggle_aktif'=>$teacher->id])->assertForbidden();
         $this->actingAs($director)->post('/portal/direktur/sdm',['toggle_aktif'=>$director->id])
