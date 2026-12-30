@@ -36,9 +36,13 @@ final class PortalDashboardController
                 ->orWhere(fn($legacy)=>$legacy->whereNull('user_id')->where('user_email',$account->email)))
             ->distinct()->pluck('program')->filter()->values()->all();
         $agenda=DB::table('agenda')->whereIn('cakupan',['global',...$programs])
-            ->where('tanggal','>=',DB::raw('CURRENT_DATE'))->orderBy('tanggal')->orderBy('jam_mulai')->orderBy('id')
-            ->limit(10)->get(['judul','tanggal','jam_mulai','jam_selesai','cakupan','lokasi','deskripsi']);
-        return view('portal.student-calendar',compact('account','agenda'));
+            ->orderBy('tanggal')->orderBy('jam_mulai')->orderBy('id')
+            ->get(['judul','tanggal','jam_mulai','jam_selesai','cakupan','lokasi','deskripsi']);
+        $today=date('Y-m-d');
+        $upcoming=$agenda->filter(fn($row)=>(string)$row->tanggal>=$today)->take(10)->values();
+        $events=$agenda->map(fn($row)=>['date'=>(string)$row->tanggal,'title'=>(string)$row->judul,
+            'time'=>(string)($row->jam_mulai??''),'location'=>(string)($row->lokasi??''),'scope'=>(string)$row->cakupan])->values();
+        return view('portal.student-calendar',compact('account','agenda','upcoming','events'));
     }
 
     public function director(): View
