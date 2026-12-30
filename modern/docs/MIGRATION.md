@@ -1,0 +1,64 @@
+# Migration ledger — Al-Mutqon 2.0
+
+Status is evidence-based: committed does not mean runtime-verified.
+No production deployment, database mutation or merge to main is authorized
+by this ledger. Verif is a separate migration stream.
+
+| Stage | Current state | Exit criteria |
+|---|---|---|
+| Foundation / catalog | Committed | Composer resolution, health and PostgreSQL catalog test pass |
+| CI | Test runner prepared | GitHub Actions green on disposable PG16 |
+| Identity | Pending | Existing ID, sequence, rollback, concurrency tests pass |
+| Auth / roles | Pending | Guest, inactive, wrong-role and ownership denial tests |
+| Enrollment / finance | Pending | Legacy price, discount, invoice and payment parity |
+| Integration | Pending | Verif API contract, retry, revoke, notifications and PDF parity |
+| Portal | Inventory started | Feature parity, mobile UI, accessibility, authorization tests |
+| Verif | Pending | Separate branch and contract tests, old URLs/token/PDF preserved |
+| Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
+
+## Dashboard inventory and migration mapping
+
+Keep existing design identity (forest green #166534, amber #F59E0B,
+Plus Jakarta Sans, Material Symbols); extract reusable Blade shell and
+components first, then Livewire where interaction requires it.
+
+| Existing path | Target feature | Compatibility requirement |
+|---|---|---|
+| pages/akun/materi.php | Student home/materials | Paid enrollments, attendance percentages, private downloads |
+| pages/akun/unggah-tugas.php | Assignment upload | Ownership, program eligibility, file validation |
+| pages/akun/riwayat-tugas.php | Assignment history | Self-only records, review grades, hide not delete |
+| pages/akun/kalender.php | Student calendar | Global + paid-program agendas |
+| pages/akun/pendaftaran-saya.php | Enrollment/payment | user_id or legacy email only when user_id IS NULL |
+| pages/akun/profil.php | Profile/account | Existing IDs, avatar, email sync, password hashes |
+| pengajar/index.php | Teacher home | Existing four stats and quick actions; label global scope |
+| pengajar/agenda.php | Academic agenda | Role checks before writes |
+| pengajar/materi.php | Materials management | Private storage and download authorization |
+| pengajar/tugas.php | Assignment review | Assignment scope and grade/review parity |
+| pengajar/absensi.php | Attendance | Paid participants, valid status, upsert participant/date |
+| pengajar/rekap.php | Attendance report | Staff role and appropriate data scope |
+| pengajar/wali.php | Mentoring | Verify ownership and director policy |
+| pengajar/rpp.php | Lesson plans | Staff read/create, owner or director delete |
+| pengajar/sdm.php | HR/performance | Director-only access |
+| layouts/akun-header.php / layouts/pengajar-header.php | Shared portal shell | Role-aware navigation, theme, responsive sidebar |
+
+Inventory is not proof of every implementation detail. Audit each write
+handler and download API before migration. Current teacher dashboard metrics
+are organization-wide; don't silently reinterpret them as per-teacher metrics.
+Keep legacy links working until explicitly switched. Multi-role memberships
+and class-level scopes require a separate schema/authorization decision.
+
+## Security migration gates
+
+Authenticate before any handler executes, not only inside a layout.
+Reload active account and role from the database; deny on failure.
+Enforce ownership and paid-enrollment access in server policies.
+Do not expose IDs as authentication secrets; NFC tokens must be revocable.
+Verify legacy password hash compatibility before changing auth or staff sync.
+
+## Verif boundary
+
+Keep separate database and app. Preserve /api/v1/dokumen.php and
+/api/v1/staf.php, Bearer authentication, action/field names, legacy
+code_6digit alias, verification URLs, HMAC-protected PDF downloads,
+document lifecycle, audit logs and staff sync. Run both repositories'
+contract suites before cutover. No live API calls during tests.

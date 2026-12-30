@@ -5,6 +5,9 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/csrf.php';
 
+// Guard before queries or POST side effects, not only in the layout.
+require_pengajar();
+
 $pgId = (int) ($_SESSION['pengajar']['id'] ?? 0);
 $isDir = is_direktur();
 

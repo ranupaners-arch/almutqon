@@ -4,6 +4,9 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/pengajar.php';
 
+// Guard before queries or POST side effects, not only in the layout.
+require_pengajar();
+
 $pg = $_SESSION['pengajar'] ?? [];
 
 $totalMateri = (int) $pdo->query("SELECT COUNT(*) FROM materi_kursus")->fetchColumn();
