@@ -2,6 +2,7 @@
 namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 final class AcademicWorkflowTest extends TestCase
@@ -39,6 +40,32 @@ final class AcademicWorkflowTest extends TestCase
         $this->assertSame('acc',DB::table('jurnal_peserta')->where('id',$id)->value('status_review'));
         $this->actingAs($student)->post('/portal/peserta/tugas/'.$id.'/sembunyikan')->assertRedirect(route('portal.student'));
         $this->assertSame(1,(int)DB::table('jurnal_peserta')->where('id',$id)->value('hapus_user'));
+    }
+    public function test_teacher_material_management_preserves_private_storage_and_role_access():void{
+        $teacher=$this->account('pengajar');$director=$this->account('direktur');$student=$this->account();
+        $root=sys_get_temp_dir().'/almutqon-'.bin2hex(random_bytes(8));
+        config(['portal.storage_root'=>$root,'portal.legacy_assets_root'=>$root]);
+        try{
+            $this->actingAs($teacher)->get('/portal/pengajar/materi')->assertOk()->assertSee('Kirim materi baru');
+            $this->post('/portal/pengajar/materi',[
+                'judul'=>'Modul sintetis','program'=>'online',
+                'file_materi'=>UploadedFile::fake()->create('modul.pdf',10,'application/pdf'),
+            ])->assertRedirect(route('portal.materials'))->assertSessionHas('success');
+            $material=DB::table('materi_kursus')->where('judul','Modul sintetis')->first();
+            $this->assertNotNull($material);
+            $this->assertSame('online',$material->program);
+            $this->assertStringStartsWith('storage/materi/materi_',$material->path_file);
+            $stored=$root.'/materi/'.basename($material->path_file);
+            $this->assertFileExists($stored);
+            $this->actingAs($director)->get('/portal/pengajar/materi')->assertOk();
+            $this->actingAs($student)->get('/portal/pengajar/materi')->assertForbidden();
+            $this->post('/portal/pengajar/materi',['judul'=>'Invalid','program'=>'offline',
+                'file_materi'=>UploadedFile::fake()->create('malware.txt',1,'text/plain')])->assertSessionHasErrors('file_materi');
+        }finally{
+            foreach(glob($root.'/materi/*')?:[] as $file)unlink($file);
+            if(is_dir($root.'/materi'))rmdir($root.'/materi');
+            if(is_dir($root))rmdir($root);
+        }
     }
     public function test_material_download_denies_unpaid_and_resolves_private_file():void{
         $student=$this->account();$this->enrollment($student);
