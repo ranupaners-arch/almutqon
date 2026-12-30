@@ -1,5 +1,8 @@
 <?php
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\GoogleOAuthController;
+use App\Domain\Identity\GoogleOAuthProvider;
+use App\Domain\Identity\SocialiteGoogleOAuthProvider;
 use App\Http\Controllers\FinancePortalController;
 use App\Http\Controllers\AcademicFilesController;
 use App\Http\Controllers\TeacherWorkController;
@@ -9,6 +12,8 @@ use App\Http\Middleware\ActiveRole;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+app()->bind(GoogleOAuthProvider::class, SocialiteGoogleOAuthProvider::class);
 
 Route::view('/','public.home')->name('home');
 Route::get('/login', fn () => view('auth.login'))->name('login');
@@ -29,6 +34,8 @@ Route::middleware('guest')->group(function (): void {
     });
     Route::view('/register', 'auth.register')->name('register');
     Route::post('/register', \App\Http\Controllers\RegisterController::class)->middleware('throttle:5,1');
+    Route::get('/auth/google', [GoogleOAuthController::class, 'redirect'])->middleware('throttle:10,1')->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleOAuthController::class, 'callback'])->middleware('throttle:10,1')->name('auth.google.callback');
 });
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', ActiveRole::class])->group(function (): void {

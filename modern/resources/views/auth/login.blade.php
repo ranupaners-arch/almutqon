@@ -9,6 +9,9 @@
 <h1>Masuk MyAlmutqon</h1>
 <p>Belum punya akun? <a href="{{ route('register') }}">Daftar sebagai peserta</a></p>
 @if ($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
+@if (config('integrations.google_oauth.enabled'))
+<p><a href="{{ route('auth.google.redirect') }}">Masuk dengan Google</a></p>
+@endif
 <form method="post" action="{{ url('/login') }}">
 @csrf
 <label for="identity">Email / Staff ID / ID Pengajar</label>

@@ -2,6 +2,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Domain\Identity\GoogleOAuthIdentity;
+use App\Domain\Identity\GoogleOAuthProvider;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
@@ -261,4 +264,65 @@ final class PortalAuthTest extends TestCase
         $this->assertTrue(password_verify($input['password'], $user->fresh()->password));
         $this->post('/auth/reset-password.php', $input)->assertSessionHasErrors('token');
     }
+    private function fakeGoogleProvider(GoogleOAuthIdentity $identity): void
+    {
+        $this->app->instance(GoogleOAuthProvider::class, new class($identity) implements GoogleOAuthProvider {
+            public function __construct(private GoogleOAuthIdentity $identity) {}
+            public function redirect(): RedirectResponse
+            {
+                return redirect()->away('https://oauth.test/authorize');
+            }
+            public function user(): GoogleOAuthIdentity
+            {
+                return $this->identity;
+            }
+        });
+    }
+
+    public function test_google_oauth_routes_are_disabled_by_default(): void
+    {
+        $this->assertFalse(config('integrations.google_oauth.enabled'));
+        $this->get('/auth/google')->assertNotFound();
+        $this->get('/auth/google/callback')->assertNotFound();
+        $this->get('/login')->assertDontSee('Masuk dengan Google');
+    }
+
+    public function test_verified_google_identity_creates_only_a_student_account_using_fake_provider(): void
+    {
+        config(['integrations.google_oauth.enabled'=>true]);
+        $this->fakeGoogleProvider(new GoogleOAuthIdentity('google-subject-100', 'new-google@example.test', true, 'Google Student'));
+        $this->get('/auth/google')->assertRedirect('https://oauth.test/authorize');
+        $this->get('/auth/google/callback')->assertRedirect(route('portal'));
+        $user=User::where('google_id','google-subject-100')->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('user',$user->peran);
+        $this->assertSame(1,(int)$user->aktif);
+        $this->assertNotEmpty($user->member_id);
+        $this->assertNull($user->password);
+    }
+
+    public function test_google_email_match_does_not_link_existing_account(): void
+    {
+        config(['integrations.google_oauth.enabled'=>true]);
+        $existing=$this->account('user');
+        $this->fakeGoogleProvider(new GoogleOAuthIdentity('google-new-subject', $existing->email, true, 'Matched User'));
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('identity');
+        $this->assertGuest();
+        $this->assertNull($existing->fresh()->google_id);
+        $this->assertNotNull($existing->fresh()->password);
+    }
+
+    public function test_unverified_google_email_and_inactive_linked_account_are_denied(): void
+    {
+        config(['integrations.google_oauth.enabled'=>true]);
+        $this->fakeGoogleProvider(new GoogleOAuthIdentity('unverified-subject', 'unverified@example.test', false, 'Unverified'));
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('identity');
+        $this->assertGuest();
+        $inactive=$this->account('user',0);
+        DB::table('users')->where('id',$inactive->id)->update(['google_id'=>'inactive-subject']);
+        $this->fakeGoogleProvider(new GoogleOAuthIdentity('inactive-subject', $inactive->email, true, 'Inactive'));
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('identity');
+        $this->assertGuest();
+    }
+
 }

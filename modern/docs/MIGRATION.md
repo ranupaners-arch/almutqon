@@ -89,7 +89,11 @@ The Laravel IdentityService calls the existing config/identity.php with the same
 
 ## Auth pilot
 
-Uses the existing users table, explicit password_verify without rehash or Verif sync writes, Laravel session isolation, active-account checks on each protected request, and strict role routing. Single existing role is preserved. Participant registration and recovery pilots are present; Google OAuth remains deferred and has no Laravel route. The legacy callback links by matching a provider-verified email, but migration needs an isolated provider adapter and explicit account-ownership tests before exposure. No multi-role schema or legacy SSO is introduced. Pilot routes are not production dashboards. Local HTTP only uses SESSION_SECURE_COOKIE=false; production HTTPS must use true. Default cache and sessions use files for local single-server use; distributed rate limiting must be configured before production.
+Uses the existing users table, explicit password_verify without rehash or Verif sync writes, Laravel session isolation, active-account checks on each protected request, and strict role routing. Single existing role is preserved. Participant registration and recovery pilots are present. Google login/callback routes are fake-provider tested and disabled by default. The Socialite adapter uses normal web-session state handling and requires a verified Google email; it creates only active participant accounts and rejects inactive linked identities. Existing accounts with matching email are never auto-linked. No multi-role schema or legacy SSO is introduced. Pilot routes are not production dashboards. Local HTTP only uses SESSION_SECURE_COOKIE=false; production HTTPS must use true. Default cache and sessions use files for local single-server use; distributed rate limiting must be configured before production.
+
+## Google OAuth pilot
+
+OAuth routes use the Laravel Socialite adapter boundary and remain disabled through `GOOGLE_OAUTH_ENABLED=false`. Feature tests substitute a fake provider and synthetic identities; no request is sent to Google. The available workspace has neither PHP nor Composer, and `modern/composer.lock` does not contain `laravel/socialite`, so the trusted provider package could not be installed or lockfile-resolved here. The real adapter is therefore not runnable yet. Linking an existing password account is intentionally denied even when email matches; a product/security decision is still needed on authenticated re-verification (password or another recovery proof) before adding a link flow.
 
 ## Enrollment pilot
 
@@ -143,7 +147,7 @@ synthetic accounts; the chosen public avatar root still needs staging validation
 ## Recovery and checkpoint evidence
 
 - Almutqon b481a23, Actions 52847965859: 22 tests, 190 assertions including participant registration, director overview and teacher agenda. Verif 04c990c, Actions 52848199129: 6 tests, 102 assertions plus legacy and cross-repository contracts, staff session and QR photo UI. Verif remains a separate application.
-- Participant recovery adds Laravel GET/POST handlers at the legacy paths with 30-minute, single-use password_resets records. Disabled by default. Tests fake on-demand mail. Staff recovery remains legacy pending Verif password synchronization. Google OAuth and general notifications remain open.
+- Participant recovery adds Laravel GET/POST handlers at the legacy paths with 30-minute, single-use password_resets records. Disabled by default. Tests fake on-demand mail. Staff recovery remains legacy pending Verif password synchronization. Google OAuth provider installation and authenticated linking policy remain pending; fake-provider account-resolution tests cover the safe boundary.
 
 ## Future direction outside migration scope
 
