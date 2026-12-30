@@ -96,6 +96,27 @@ final class PortalDashboardController
         return view('portal.admin-agenda',compact('account','agenda','upcoming'));
     }
 
+    public function staffPerformance(Request $request): View|\Illuminate\Http\RedirectResponse
+    {
+        $account=$request->user();
+        if($request->isMethod('post')){
+            $data=$request->validate(['toggle_aktif'=>['required','integer','min:1']]);
+            $target=DB::table('users')->where('id',$data['toggle_aktif'])->where('peran','<>','user')->first(['id','name','aktif']);
+            if(!$target)return back()->withErrors(['toggle_aktif'=>'Data tidak ditemukan.']);
+            if((int)$target->id===(int)$account->id)return back()->withErrors(['toggle_aktif'=>'Tidak bisa menonaktifkan akun sendiri.']);
+            $new=(int)$target->aktif===1?0:1;
+            DB::table('users')->where('id',$target->id)->update(['aktif'=>$new]);
+            return back()->with('success',$new?'Akses '.$target->name.' diaktifkan kembali.':'Akses '.$target->name.' dicabut (revoke).');
+        }
+        $taskCounts=DB::table('jurnal_peserta')->selectRaw('status_review, COUNT(*) AS count')->groupBy('status_review')->pluck('count','status_review');
+        $materialCounts=DB::table('materi_kursus')->selectRaw('program, COUNT(*) AS count')->groupBy('program')->pluck('count','program');
+        $agendaCount=DB::table('agenda')->where('tanggal','>=',DB::raw('CURRENT_DATE'))->count();
+        $paymentCounts=DB::table('pendaftar')->selectRaw('status_pembayaran, COUNT(*) AS count')->groupBy('status_pembayaran')->pluck('count','status_pembayaran');
+        $staffList=DB::table('users')->where('peran','<>','user')->orderByDesc('created_at')->get(['id','staff_id','name','email','peran','id_pengajar','aktif']);
+        $graded=DB::table('jurnal_peserta')->whereNotNull('dinilai_oleh')->selectRaw('dinilai_oleh, COUNT(*) AS count')->groupBy('dinilai_oleh')->pluck('count','dinilai_oleh');
+        return view('portal.staff-performance',compact('account','taskCounts','materialCounts','agendaCount','paymentCounts','staffList','graded'));
+    }
+
     public function teacher(Request $request): View
     {
         $account=$request->user();
