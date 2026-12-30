@@ -125,6 +125,32 @@ final class PortalAuthTest extends TestCase
         $this->actingAs($this->account('pengajar'))->get('/portal/peserta/kalender')->assertForbidden();
     }
 
+    public function test_mentoring_is_visible_to_staff_but_director_only_to_change(): void
+    {
+        $teacher=$this->account('pengajar');
+        $director=$this->account('direktur');
+        $student=$this->account('user');
+        $participant=DB::table('pendaftar')->insertGetId([
+            'user_id'=>$student->id,'user_email'=>$student->email,'program'=>'online','nama'=>'Paid mentoring pilot',
+            'whatsapp'=>'0','status_pembayaran'=>'lunas',
+        ]);
+        $input=['tunjuk_wali'=>'1','pengajar_id'=>$teacher->id,'tipe'=>'privat','pendaftar_id'=>$participant];
+        $this->actingAs($teacher)->get('/portal/pengajar/perwalian')->assertOk()->assertSee('Daftar perwalian')->assertDontSee('Tunjuk wali');
+        $this->post('/portal/pengajar/perwalian',$input)->assertForbidden();
+        $this->actingAs($director)->get('/portal/pengajar/perwalian')->assertOk()->assertSee('Tunjuk wali');
+        $this->post('/portal/pengajar/perwalian',$input)->assertRedirect()->assertSessionHas('success');
+        $privateId=DB::table('perwalian')->where('pengajar_id',$teacher->id)->where('pendaftar_id',$participant)->value('id');
+        $this->assertNotNull($privateId);
+        $this->post('/portal/pengajar/perwalian',$input)->assertSessionHasErrors('tunjuk_wali');
+        $this->post('/portal/pengajar/perwalian',['tunjuk_wali'=>'1','pengajar_id'=>$teacher->id,'tipe'=>'kelompok','program'=>'online'])
+            ->assertRedirect()->assertSessionHas('success');
+        $groupId=DB::table('perwalian')->where('pengajar_id',$teacher->id)->where('tipe','kelompok')->value('id');
+        $this->assertNotNull($groupId);
+        $this->post('/portal/pengajar/perwalian',['cabut_wali'=>$privateId])->assertRedirect()->assertSessionHas('success');
+        $this->assertFalse(DB::table('perwalian')->where('id',$privateId)->exists());
+        $this->actingAs($student)->get('/portal/pengajar/perwalian')->assertForbidden();
+    }
+
     public function test_admin_agenda_management_preserves_admin_only_writes(): void
     {
         $admin=$this->account('admin');
