@@ -40,6 +40,11 @@ jobs:
           extensions: pdo_pgsql, pcntl, mbstring, curl, dom, xml
           tools: composer:v2
           coverage: none
+      - name: Resolve Socialite dependency for migration branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/migration/laravel-foundation'
+        working-directory: modern
+        run: composer require 'laravel/socialite:^5.33' --no-interaction --no-scripts --no-plugins --update-with-dependencies --minimal-changes
+
       - name: Validate legacy schema and Laravel pilot
         run: bash modern/scripts/test-pilot.sh
       - uses: actions/setup-node@v4
@@ -55,6 +60,7 @@ jobs:
         with:
           name: almutqon-pilot-build
           path: |
+            modern/composer.json
             modern/composer.lock
             modern/package-lock.json
             modern/public/build/app.css
