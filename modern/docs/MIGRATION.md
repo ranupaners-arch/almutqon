@@ -9,8 +9,8 @@ by this ledger. Verif is a separate migration stream.
 | Foundation / catalog | Committed | Composer resolution, health and PostgreSQL catalog test pass |
 | CI | First pilot run passed (52768565676) | GitHub Actions green on disposable PG16 |
 | Identity | Adapter passed CI (52769470232) | Existing ID, sequence, rollback, concurrency tests pass |
-| Auth / roles | Password login and role pilot committed; CI pending | Guest, inactive, wrong-role and ownership denial tests |
-| Enrollment / finance | Pending | Legacy price, discount, invoice and payment parity |
+| Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
+| Enrollment / finance | Internal pricing, registration and ownership services committed; CI pending | Legacy price, discount, invoice and payment parity |
 | Integration | Pending | Verif API contract, retry, revoke, notifications and PDF parity |
 | Portal | Inventory started | Feature parity, mobile UI, accessibility, authorization tests |
 | Verif | Pending | Separate branch and contract tests, old URLs/token/PDF preserved |
@@ -70,3 +70,7 @@ The Laravel IdentityService calls the existing config/identity.php with the same
 ## Auth pilot
 
 Uses the existing users table, explicit password_verify without rehash or Verif sync writes, Laravel session isolation, active-account checks on each protected request, and strict role routing. Single existing role is preserved; no multi-role schema, Google OAuth, password reset, registration or legacy SSO is introduced yet. Pilot routes are not production dashboards. Local HTTP only uses SESSION_SECURE_COOKIE=false; production HTTPS must use true. Default cache and sessions use files for local single-server use; distributed rate limiting must be configured before production.
+
+## Enrollment pilot
+
+Pricing uses active database rows, preserves normal per-session and dauroh per-person calculations, and rejects disabled/missing catalog entries instead of charging stale fallback prices. Discount eligibility and consumption are locked in one registration transaction. Existing legacy writes still have a separate race; do not enable concurrent production writers until legacy flow is patched or cut over. Registration is internal only, with a 24-hour deadline and no invoice before payment. No public write route, notifications, payment confirmation, invoice issuance or Verif calls are added. Tests cover catalog parity, discount exhaustion, server-side pricing and ownership fallback. Channel normalization and remaining legacy validation must be checked before public integration.
