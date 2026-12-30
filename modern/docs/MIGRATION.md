@@ -12,7 +12,7 @@ by this ledger. Verif is a separate migration stream.
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
 | Enrollment / finance | Enrollment CI passed; internal payment service passed CI (52771626446) | Legacy price, discount, invoice and payment parity |
 | Integration | Receipt retry and real-client Verif contract passed; notification parity pending | Verif API contract, retry, revoke, notifications and PDF parity |
-| Portal | Dashboard, academic workflow, gated finance, teacher materials and account profile pilots committed; latest CI evidence in Actions | Feature parity, mobile UI, accessibility, authorization tests |
+| Portal | Dashboard, academic workflow, gated finance, teacher materials, account profile and student calendar pilots committed; latest CI evidence in Actions | Feature parity, mobile UI, accessibility, authorization tests |
 | Verif | Public lookup, document/staff API and original HTTP contract passed in separate repo; human staff UI pending | Separate branch and contract tests, old URLs/token/PDF preserved |
 | Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
 
@@ -128,3 +128,11 @@ synthetic accounts; the chosen public avatar root still needs staging validation
 ## Future direction outside migration scope
 
 The shared portal domain is undecided. Multiple roles, Smart Card NFC/QR attendance, Academic Intelligence and Midad Studio curriculum review are future work, separate from legacy parity and from existing document verification QR links.
+
+
+## Student calendar pilot
+The authenticated participant calendar now lists up to ten upcoming agenda rows
+for global scope and each of the participant's paid programs, including legacy
+email-owned enrollments only when `user_id IS NULL`. A role test checks that
+other programs are hidden. The monthly interactive legacy calendar is not yet
+replicated; staging layout and date/time behavior remain unverified.
