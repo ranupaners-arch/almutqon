@@ -44,6 +44,10 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
         ->middleware(ActiveRole::class.':'.implode(',', User::STAFF_ROLES))->name('portal.teacher');
     Route::get('/portal/direktur', [PortalDashboardController::class, 'director'])
         ->middleware(ActiveRole::class.':direktur')->name('portal.director');
+    Route::middleware(ActiveRole::class.':direktur')->group(function():void {
+        Route::get('/portal/direktur/sdm',[PortalDashboardController::class,'staffPerformance'])->name('portal.staff-performance');
+        Route::post('/portal/direktur/sdm',[PortalDashboardController::class,'staffPerformance']);
+    });
     Route::get('/portal/admin', [FinancePortalController::class,'admin'])
         ->middleware(ActiveRole::class.':admin')->name('portal.admin');
     Route::get('/portal/struk/{id}',[FinancePortalController::class,'receipt'])->whereNumber('id')->name('portal.receipt');
