@@ -101,4 +101,18 @@ final class PortalAuthTest extends TestCase
         $this->post('/register', $input)->assertSessionHasErrors('email');
         $this->assertGuest();
     }
+
+    public function test_teacher_agenda_shows_upcoming_events_across_programs(): void
+    {
+        DB::table('agenda')->insert([
+            ['judul'=>'Pilot past', 'tanggal'=>DB::raw('CURRENT_DATE - 1'), 'cakupan'=>'global'],
+            ['judul'=>'Pilot later', 'tanggal'=>DB::raw('CURRENT_DATE + 1'), 'cakupan'=>'online'],
+            ['judul'=>'Pilot today', 'tanggal'=>DB::raw('CURRENT_DATE'), 'cakupan'=>'offline'],
+        ]);
+        $this->actingAs($this->account('pengajar'))->get('/portal/pengajar')
+            ->assertOk()->assertSee(route('portal.agenda'));
+        $this->get('/portal/pengajar/agenda')->assertOk()
+            ->assertSeeInOrder(['Pilot today', 'Pilot later'])->assertDontSee('Pilot past');
+        $this->actingAs($this->account('user'))->get('/portal/pengajar/agenda')->assertForbidden();
+    }
 }

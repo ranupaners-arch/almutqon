@@ -105,3 +105,7 @@ Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with rea
 ## Participant registration pilot
 
 /login links to /register. Guest form uses the shared member sequence, bcrypt and session rotation. Compared with auth/register.php this is a Laravel form redirect, not a legacy JSON replacement. Require six characters and reject passwords above bcrypt's 72-byte limit. Existing unlinked enrollment emails require assisted verification because legacy ownership falls back to email. Complete email verification and concurrent ownership reconciliation before rollout. OAuth and password recovery remain pending.
+
+## Teacher calendar
+
+/portal/pengajar/agenda follows pengajar/agenda.php: read-only, all scopes, today onward, 50 upcoming items. Student calendar visibility remains limited to global and paid programs. Admin calendar writes are pending.

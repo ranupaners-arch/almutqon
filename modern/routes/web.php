@@ -44,6 +44,7 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
         Route::post('/portal/peserta/tugas/{id}/sembunyikan',[AcademicFilesController::class,'hide'])->whereNumber('id')->name('portal.tasks.hide');
     });
     Route::middleware(ActiveRole::class.':'.implode(',',User::STAFF_ROLES))->group(function():void {
+        Route::get('/portal/pengajar/agenda', [PortalDashboardController::class, 'agenda'])->name('portal.agenda');
         Route::get('/portal/pengajar/tugas',[TeacherWorkController::class,'tasks'])->name('portal.tasks');
         Route::post('/portal/pengajar/tugas/{id}/nilai',[TeacherWorkController::class,'grade'])->whereNumber('id')->name('portal.tasks.grade');
         Route::get('/portal/pengajar/rpp',[TeacherWorkController::class,'plans'])->name('portal.plans');

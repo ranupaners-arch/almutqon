@@ -40,6 +40,16 @@ final class PortalDashboardController
         return view('portal.director', compact('summary'));
     }
 
+    public function agenda(Request $request): View
+    {
+        $account = $request->user();
+        $agenda = DB::table('agenda')->where('tanggal', '>=', DB::raw('CURRENT_DATE'))
+            ->orderBy('tanggal')->orderBy('jam_mulai')->orderBy('id')->limit(50)
+            ->get(['judul', 'tanggal', 'jam_mulai', 'jam_selesai', 'cakupan', 'lokasi', 'deskripsi']);
+
+        return view('portal.agenda', compact('account', 'agenda'));
+    }
+
     public function teacher(Request $request): View
     {
         $account=$request->user();
