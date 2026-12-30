@@ -1,6 +1,7 @@
 @extends('layouts.portal')
 @section('title','Pendaftaran & pembayaran')
 @section('content')
+<p><a href="{{ route('portal.admin.agenda') }}">Kelola agenda</a></p>
 <p class="muted">Pilot administrasi. Konfirmasi tidak mengirim notifikasi dan tidak menghubungi Verif secara langsung.</p>
 @if(session('success'))<p role="status">{{ session('success') }}</p>@endif
 @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
