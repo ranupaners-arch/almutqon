@@ -95,6 +95,66 @@ final class TeacherWorkController
         return redirect()->route('portal.plans');
     }
 
+
+    public function attendanceReport(Request $request)
+    {
+        $data=$request->validate(['program'=>['nullable',Rule::in(['offline','online','dauroh'])],
+            'dari'=>['nullable','date_format:Y-m-d'],'sampai'=>['nullable','date_format:Y-m-d']]);
+        $account=$request->user();$program=$data['program']??'offline';
+        $from=$data['dari']??date('Y-m-d',strtotime('-29 days'));$through=$data['sampai']??date('Y-m-d');
+        if($from>$through)[$from,$through]=[$through,$from];
+        $students=DB::table('pendaftar')->where('program',$program)->where('status_pembayaran','lunas')
+            ->orderBy('nama')->get(['id','enrollment_id','nama','metode']);
+        $ids=$students->pluck('id')->all();
+        $marks=$ids===[]?collect():DB::table('absensi')->whereIn('pendaftar_id',$ids)
+            ->whereBetween('tanggal',[$from,$through])->orderBy('tanggal')->get(['pendaftar_id','tanggal','status'])->groupBy('pendaftar_id');
+        $agreements=$ids===[]?collect():DB::table('jadwal_sepakatan')
+            ->where(fn($q)=>$q->where('program',$program)->whereNull('pendaftar_id'))
+            ->orWhereIn('pendaftar_id',$ids)->get(['pendaftar_id','hari']);
+        $programDays='';$participantDays=[];
+        foreach($agreements as $row){
+            if($row->pendaftar_id===null)$programDays=(string)$row->hari;
+            else $participantDays[(int)$row->pendaftar_id]=(string)$row->hari;
+        }
+        $report=$students->map(function($student)use($marks,$programDays,$participantDays):object{
+            $days=$participantDays[(int)$student->id]??$programDays;
+            $allowed=$days===''?[]:array_map('trim',explode(',',$days));
+            $rows=$marks->get($student->id,collect());
+            $total=$rows->count();$present=$rows->where('status','hadir')->count();
+            $outside=$allowed===[]?0:$rows->filter(fn($r)=>!in_array((int)date('N',strtotime($r->tanggal)),array_map(fn($d)=>['Senin'=>1,'Selasa'=>2,'Rabu'=>3,'Kamis'=>4,'Jumat'=>5,'Sabtu'=>6,'Minggu'=>7][$d]??0,$allowed),true))->count();
+            return (object)['id'=>$student->id,'name'=>$student->nama,'enrollment_id'=>$student->enrollment_id,
+                'days'=>$days,'total'=>$total,'present'=>$present,'izin'=>$rows->where('status','izin')->count(),
+                'sakit'=>$rows->where('status','sakit')->count(),'alpa'=>$rows->where('status','alpa')->count(),
+                'outside'=>$outside,'percent'=>$total>0?(int)round($present*100/$total):null];
+        });
+        return view('portal.attendance-report',compact('account','program','from','through','students','report','programDays','participantDays'));
+    }
+
+    public function saveAgreement(Request $request)
+    {
+        $days=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+        $data=$request->validate(['program'=>['required',Rule::in(['offline','online','dauroh'])],
+            'scope'=>['required','string','max:20'],'dari'=>['required','date_format:Y-m-d'],'sampai'=>['required','date_format:Y-m-d'],
+            'hari'=>['nullable','array','max:7'],'hari.*'=>['string',Rule::in($days)]]);
+        $csv=implode(',',array_values(array_unique($data['hari']??[])));
+        DB::transaction(function()use($data,$csv):void{
+            DB::select('SELECT pg_advisory_xact_lock(hashtext(?))',['schedule:'.$data['program'].':'.$data['scope']]);
+            if($data['scope']==='program'){$participant=null;}
+            elseif(ctype_digit($data['scope'])&&(int)$data['scope']>0){
+                $participant=(int)$data['scope'];
+                abort_unless(DB::table('pendaftar')->where('id',$participant)->where('program',$data['program'])
+                    ->where('status_pembayaran','lunas')->exists(),404);
+            }else abort(404);
+            $query=DB::table('jadwal_sepakatan')->where('program',$data['program']);
+            $participant===null?$query->whereNull('pendaftar_id'):$query->where('pendaftar_id',$participant);
+            $existing=$query->lockForUpdate()->first();
+            if($existing)DB::table('jadwal_sepakatan')->where('id',$existing->id)->update(['hari'=>$csv]);
+            else DB::table('jadwal_sepakatan')->insert(['program'=>$data['program'],'pendaftar_id'=>$participant,'hari'=>$csv]);
+        });
+        return redirect()->route('portal.attendance.report',['program'=>$data['program'],'dari'=>$data['dari'],'sampai'=>$data['sampai']])
+            ->with('success','Hari yang disepakati berhasil disimpan.');
+    }
+
     public function attendance(Request $request)
     {
         $account=$request->user();
