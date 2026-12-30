@@ -119,9 +119,31 @@ final class PortalAuthTest extends TestCase
         ]);
         $this->actingAs($student)->get('/portal/peserta/kalender')->assertOk()
             ->assertSeeInOrder(['Calendar global pilot','Calendar offline pilot'])
+            ->assertSee('id="kalPrev"',false)->assertSee('id="kalNext"',false)->assertSee('id="kalGrid"',false)
             ->assertDontSee('Calendar online hidden pilot');
         $this->get('/portal/peserta')->assertOk()->assertSee(route('portal.student.calendar'));
         $this->actingAs($this->account('pengajar'))->get('/portal/peserta/kalender')->assertForbidden();
+    }
+
+    public function test_admin_agenda_management_preserves_admin_only_writes(): void
+    {
+        $admin=$this->account('admin');
+        $this->actingAs($admin)->get('/portal/admin/agenda')->assertOk()
+            ->assertSee('Tambah agenda')->assertSee('Daftar agenda');
+        $input=['tambah_agenda'=>'1','judul'=>'Synthetic admin agenda','deskripsi'=>'Synthetic test only',
+            'tanggal'=>date('Y-m-d',strtotime('+3 days')),'jam_mulai'=>'09:00','jam_selesai'=>'10:00',
+            'lokasi'=>'Test room','cakupan'=>'online'];
+        $this->post('/portal/admin/agenda',$input)->assertRedirect(route('portal.admin.agenda'))->assertSessionHas('success');
+        $id=DB::table('agenda')->where('judul','Synthetic admin agenda')->value('id');
+        $this->assertNotNull($id);
+        $this->assertSame('online',DB::table('agenda')->where('id',$id)->value('cakupan'));
+        $this->actingAs($this->account('pengajar'))->get('/portal/admin/agenda')->assertForbidden();
+        $this->post('/portal/admin/agenda',['hapus_agenda'=>$id])->assertForbidden();
+        $this->actingAs($admin)->post('/portal/admin/agenda',['hapus_agenda'=>$id])
+            ->assertRedirect(route('portal.admin.agenda'))->assertSessionHas('success');
+        $this->assertFalse(DB::table('agenda')->where('id',$id)->exists());
+        $this->actingAs($admin)->post('/portal/admin/agenda',['tambah_agenda'=>'1','judul'=>'Bad scope',
+            'tanggal'=>date('Y-m-d'),'cakupan'=>'secret'])->assertSessionHasErrors('cakupan');
     }
 
     public function test_teacher_agenda_shows_upcoming_events_across_programs(): void
