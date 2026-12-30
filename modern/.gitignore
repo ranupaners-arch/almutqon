@@ -8,3 +8,5 @@
 /storage/framework/cache/data/*
 /storage/framework/sessions/*
 /storage/framework/views/*
+
+/node_modules/

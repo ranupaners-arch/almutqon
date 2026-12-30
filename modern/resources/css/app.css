@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@source "../views";
+@source "../../app/Livewire";
+@theme {
+  --color-forest-600: #166534;
+  --color-forest-700: #14532d;
+  --color-amber-brand: #f59e0b;
+}
+@layer base {
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  :focus-visible { outline: 2px solid #166534; outline-offset: 3px; }
+}

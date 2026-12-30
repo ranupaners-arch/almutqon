@@ -1,0 +1,11 @@
+{
+  "name": "almutqon-modern",
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -i ./resources/css/app.css -o ./public/build/app.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.0",
+    "tailwindcss": "^4.0"
+  }
+}

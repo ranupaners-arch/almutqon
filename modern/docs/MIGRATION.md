@@ -86,3 +86,7 @@ A create response must contain a valid token/code/URL and active status. PDF rep
 ## Academic workflow
 
 Laravel pilot now supports private material and assignment download, assignment upload/hide, scoped grading, RPP create/delete, and attendance upsert. Staff assignment access is stricter than legacy generic journal downloads. RPP material must match program; invalid attendance rows reject the whole batch. Tests cover ownership, grade and paid enrollment denial. Upload filesystem cleanup on rollback is implemented, but crash recovery and real storage fixtures require staging validation. No production routing changes.
+
+## Frontend and finance portal
+
+Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with reactive program filtering; the rest of portal Blade views keep their shared shell. Finance portal provides internal enrollment and admin confirm/cancel forms, disabled by default via FINANCE_PILOT_ENABLED. Receipts require ownership/admin and paid state. No payment instructions, outbound notifications or live processing until configured and validated. CI builds CSS; lockfiles need to be committed before release.

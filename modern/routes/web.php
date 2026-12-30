@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\FinancePortalController;
 use App\Http\Controllers\AcademicFilesController;
 use App\Http\Controllers\TeacherWorkController;
 use App\Http\Controllers\PortalDashboardController;
@@ -8,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+Route::view('/','public.home')->name('home');
 Route::get('/login', fn () => view('auth.login'))->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1');
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
@@ -19,8 +21,17 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
         ->middleware(ActiveRole::class.':'.implode(',', User::STAFF_ROLES))->name('portal.teacher');
     Route::get('/portal/direktur', fn () => response('Area direktur (pilot)'))
         ->middleware(ActiveRole::class.':direktur')->name('portal.director');
-    Route::get('/portal/admin', fn () => response('Area admin (pilot)'))
+    Route::get('/portal/admin', [FinancePortalController::class,'admin'])
         ->middleware(ActiveRole::class.':admin')->name('portal.admin');
+    Route::get('/portal/struk/{id}',[FinancePortalController::class,'receipt'])->whereNumber('id')->name('portal.receipt');
+    Route::middleware(ActiveRole::class.':user')->group(function():void {
+        Route::get('/portal/peserta/daftar',[FinancePortalController::class,'create'])->name('portal.enroll');
+        Route::post('/portal/peserta/daftar',[FinancePortalController::class,'store'])->name('portal.enroll.store');
+    });
+    Route::middleware(ActiveRole::class.':admin')->group(function():void {
+        Route::post('/portal/admin/pembayaran/{id}/konfirmasi',[FinancePortalController::class,'confirm'])->whereNumber('id')->name('portal.payment.confirm');
+        Route::post('/portal/admin/pembayaran/{id}/batal',[FinancePortalController::class,'cancel'])->whereNumber('id')->name('portal.payment.cancel');
+    });
     Route::get('/portal/materi/{id}/unduh',[AcademicFilesController::class,'material'])->whereNumber('id')->name('portal.material.download');
     Route::get('/portal/tugas/{id}/unduh',[AcademicFilesController::class,'journal'])->whereNumber('id')->name('portal.journal.download');
     Route::middleware(ActiveRole::class.':user')->group(function():void {

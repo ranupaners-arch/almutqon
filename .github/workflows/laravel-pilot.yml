@@ -42,3 +42,20 @@ jobs:
           coverage: none
       - name: Validate legacy schema and Laravel pilot
         run: bash modern/scripts/test-pilot.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build frontend
+        working-directory: modern
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Save resolved dependencies and CSS
+        uses: actions/upload-artifact@v4
+        with:
+          name: almutqon-pilot-build
+          path: |
+            modern/composer.lock
+            modern/package-lock.json
+            modern/public/build/app.css
+          retention-days: 7
