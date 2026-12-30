@@ -96,6 +96,50 @@ final class TeacherWorkController
     }
 
 
+    public function mentoring(Request $request)
+    {
+        $account=$request->user();
+        if($request->isMethod('post')){
+            abort_unless($account->peran==='direktur',403);
+            if($request->has('tunjuk_wali')){
+                $data=$request->validate(['pengajar_id'=>['required','integer','min:1'],
+                    'tipe'=>['required',Rule::in(['privat','kelompok','dauroh'])],
+                    'pendaftar_id'=>['nullable','integer','min:1'],
+                    'program'=>['nullable',Rule::in(['offline','online','dauroh'])]]);
+                abort_unless(DB::table('users')->where('id',$data['pengajar_id'])->where('peran','<>','user')->where('aktif',1)->exists(),422);
+                if($data['tipe']==='privat'){
+                    abort_unless(!empty($data['pendaftar_id'])&&DB::table('pendaftar')->where('id',$data['pendaftar_id'])->where('status_pembayaran','lunas')->exists(),422);
+                    $participant=(int)$data['pendaftar_id'];$program=null;
+                }else{
+                    abort_unless(!empty($data['program']),422);
+                    $participant=null;$program=$data['program'];
+                }
+                $duplicate=DB::table('perwalian')->where('pengajar_id',$data['pengajar_id'])->where('tipe',$data['tipe'])
+                    ->when($participant!==null,fn($q)=>$q->where('pendaftar_id',$participant),
+                        fn($q)=>$q->where('program',$program)->whereNull('pendaftar_id'))->exists();
+                if($duplicate)return back()->withErrors(['tunjuk_wali'=>'Penunjukan tersebut sudah ada.']);
+                DB::table('perwalian')->insert(['pengajar_id'=>$data['pengajar_id'],'pendaftar_id'=>$participant,'program'=>$program,'tipe'=>$data['tipe']]);
+                return back()->with('success','Wali ditunjuk.');
+            }
+            if($request->has('cabut_wali')){
+                $data=$request->validate(['cabut_wali'=>['required','integer','min:1']]);
+                $deleted=DB::table('perwalian')->where('id',$data['cabut_wali'])->delete();
+                return back()->with('success',$deleted?'Penunjukan wali dicabut.':'Data tidak ditemukan.');
+            }
+            abort(400);
+        }
+        $assignments=DB::table('perwalian as w')->leftJoin('users as u','u.id','=','w.pengajar_id')
+            ->leftJoin('pendaftar as p','p.id','=','w.pendaftar_id')
+            ->orderBy('w.tipe')->orderByDesc('w.id')
+            ->get(['w.id','w.tipe','w.program','w.pendaftar_id','u.name as teacher','u.staff_id','u.id_pengajar',
+                'p.nama as participant','p.enrollment_id']);
+        $teachers=DB::table('users')->where('peran','<>','user')->where('aktif',1)->orderBy('name')
+            ->get(['id','name','staff_id','id_pengajar']);
+        $participants=DB::table('pendaftar')->where('status_pembayaran','lunas')->orderBy('nama')
+            ->get(['id','nama','enrollment_id']);
+        return view('portal.mentoring',compact('account','assignments','teachers','participants'));
+    }
+
     public function attendanceReport(Request $request)
     {
         $data=$request->validate(['program'=>['nullable',Rule::in(['offline','online','dauroh'])],
