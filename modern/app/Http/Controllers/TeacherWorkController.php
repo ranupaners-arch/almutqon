@@ -3,13 +3,49 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\Academic\EnrollmentAccess;
+use App\Domain\Academic\PrivateFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class TeacherWorkController
 {
+    public function materials(Request $request)
+    {
+        $account=$request->user();
+        $materials=DB::table('materi_kursus')->orderBy('program')->orderByDesc('created_at')->paginate(30);
+        return view('portal.materials',compact('account','materials'));
+    }
+
+    public function storeMaterial(Request $request,PrivateFiles $files)
+    {
+        $data=$request->validate([
+            'judul'=>['required','string','max:255'],
+            'program'=>['required',Rule::in(['offline','online','dauroh'])],
+            'file_materi'=>['required','file','max:10240'],
+        ]);
+        $stored=null;
+        try {
+            DB::transaction(function()use($data,$request,$files,&$stored):void {
+                $stored=$files->storeMaterial($data['file_materi']);
+                $user=$request->user();
+                $oleh=mb_strimwidth($user->name.' ('.($user->staff_id??$user->id_pengajar??'-').')',0,100,'');
+                DB::table('materi_kursus')->insert([
+                    'program'=>$data['program'],
+                    'judul'=>trim($data['judul']),
+                    'path_file'=>$stored['path'],
+                    'diunggah_oleh'=>$oleh,
+                ]);
+            });
+        } catch(Throwable $e) {
+            if($stored!==null) @unlink($stored['full']);
+            throw $e;
+        }
+        return redirect()->route('portal.materials')->with('success','Materi berhasil dikirim.');
+    }
+
     public function tasks(Request $request,EnrollmentAccess $access)
     {
         $account=$request->user();
