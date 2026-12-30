@@ -85,7 +85,7 @@ A create response must contain a valid token/code/URL and active status. PDF rep
 
 ## Academic workflow
 
-Laravel pilot now supports private material and assignment download, assignment upload/hide, scoped grading, RPP create/delete, and attendance upsert. Staff assignment access is stricter than legacy generic journal downloads. RPP material must match program; invalid attendance rows reject the whole batch. Tests cover ownership, grade and paid enrollment denial. Upload filesystem cleanup on rollback is implemented, but crash recovery and real storage fixtures require staging validation. No production routing changes.
+Laravel pilot now supports teacher material listing and upload with the legacy 10 MB PDF/DOC/DOCX checks, private storage and staff attribution, alongside private material and assignment download, assignment upload/hide, scoped grading, RPP create/delete, and attendance upsert. Staff assignment access is stricter than legacy generic journal downloads. RPP material must match program; invalid attendance rows reject the whole batch. Tests cover staff-only material management, MIME rejection, private storage, ownership, grade and paid enrollment denial. Upload filesystem cleanup on rollback is implemented, but crash recovery and real storage fixtures require staging validation. No production routing changes.
 
 ## Frontend and finance portal
 
@@ -96,7 +96,7 @@ Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with rea
 - Almutqon tested revision `4239e520e802cf8dfa522c872ab5ffe930c33e3b`, CI 52776531611.
 - Verif tested revision `29bed81c9fe7ac0e7f6a673e4ccbc27cca79111a`, CI 52776614248: original HTTP contract 50/50 against Laravel and actual client contract 5/5.
 - Both migration branches are separate from main and production. This is not feature-complete or approved for cutover.
-- Remaining: public registration and account recovery/OAuth; account and staff administration; teacher material management, calendar writes, mentoring, reporting and director/HR; other public pages, donations, notifications and payment-channel parity; full UI/accessibility/storage testing; Verif human staff portal and camera QR UI; reconciliation, concurrency/outage and rollback rehearsal on a staging copy. Smart Card NFC, Midad and multi-role are later work, not implied by the pilot.
+- Remaining: public registration and account recovery/OAuth; account and staff administration; calendar writes, mentoring, reporting and director/HR; other public pages, donations, notifications and payment-channel parity; full UI/accessibility/storage testing; Verif human staff portal and camera QR UI; reconciliation, concurrency/outage and rollback rehearsal on a staging copy. Smart Card NFC, Midad and multi-role are later work, not implied by the pilot.
 
 ## Director overview pilot
 
