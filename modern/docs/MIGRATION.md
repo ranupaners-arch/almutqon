@@ -10,9 +10,9 @@ by this ledger. Verif is a separate migration stream.
 | CI | First pilot run passed (52768565676) | GitHub Actions green on disposable PG16 |
 | Identity | Adapter passed CI (52769470232) | Existing ID, sequence, rollback, concurrency tests pass |
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
-| Enrollment / finance | Internal pricing, registration and ownership services committed; CI pending | Legacy price, discount, invoice and payment parity |
+| Enrollment / finance | Enrollment CI passed; internal payment service committed, CI pending | Legacy price, discount, invoice and payment parity |
 | Integration | Pending | Verif API contract, retry, revoke, notifications and PDF parity |
-| Portal | Inventory started | Feature parity, mobile UI, accessibility, authorization tests |
+| Portal | Read-only student and teacher home implemented; CI pending | Feature parity, mobile UI, accessibility, authorization tests |
 | Verif | Pending | Separate branch and contract tests, old URLs/token/PDF preserved |
 | Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
 
@@ -74,3 +74,7 @@ Uses the existing users table, explicit password_verify without rehash or Verif 
 ## Enrollment pilot
 
 Pricing uses active database rows, preserves normal per-session and dauroh per-person calculations, and rejects disabled/missing catalog entries instead of charging stale fallback prices. Discount eligibility and consumption are locked in one registration transaction. Existing legacy writes still have a separate race; do not enable concurrent production writers until legacy flow is patched or cut over. Registration is internal only, with a 24-hour deadline and no invoice before payment. No public write route, notifications, payment confirmation, invoice issuance or Verif calls are added. Tests cover catalog parity, discount exhaustion, server-side pricing and ownership fallback. Channel normalization and remaining legacy validation must be checked before public integration.
+
+## Payment and dashboard pilot
+
+Internal payment service checks active admin, preserves amount and invoice on repeated confirmation, and atomically inserts an existing Verif outbox job. No public payment write route. Re-payment of a previously verified cancelled invoice is intentionally blocked until remote restore/reconciliation is implemented. Existing worker is not yet validated for concurrent confirm/cancel, partial upload, notifications or remote outages. Legacy and modern payment writers must not run concurrently. Read-only Blade dashboards now query real paid-enrollment materials, attendance, agenda, assignments and teacher organization-wide statistics. Downloads, writes, admin and director functions still need migration. No production cutover.
