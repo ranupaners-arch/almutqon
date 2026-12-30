@@ -17,7 +17,8 @@
         <dt>Menunggu konfirmasi</dt><dd>{{ $summary->pending }}</dd>
         <dt>Lunas</dt><dd>{{ $summary->paid }}</dd>
     </dl>
-    <a href="{{ route('portal.teacher') }}">Buka dashboard pengajar</a>
+    <a href="{{ route('portal.teacher') }}">Buka dashboard pengajar</a><br>
+    <a href="{{ route('portal.staff-performance') }}">SDM &amp; Kinerja</a>
 </main>
 </body>
 </html>
