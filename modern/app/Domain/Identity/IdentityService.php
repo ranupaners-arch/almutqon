@@ -30,21 +30,25 @@ final class IdentityService
 
     public function allocateMemberId(): string
     {
-        return generate_member_id($this->transactionPdo());
+        $pdo = $this->transactionPdo();
+        return \generate_member_id($pdo);
     }
 
     public function ensureMemberId(int $userId): string
     {
-        return ensure_user_member_id($this->transactionPdo(), $userId);
+        $pdo = $this->transactionPdo();
+        return \ensure_user_member_id($pdo, $userId);
     }
 
     public function allocateEnrollmentId(int|string $year, string $program, string|int $batch = '01'): string
     {
-        return generate_enrollment_id($this->transactionPdo(), $year, $program, $batch);
+        $pdo = $this->transactionPdo();
+        return \generate_enrollment_id($pdo, $year, $program, $batch);
     }
 
     public function allocateStaffId(int|string $year): string
     {
-        return generate_staff_id($this->transactionPdo(), $year);
+        $pdo = $this->transactionPdo();
+        return \generate_staff_id($pdo, $year);
     }
 }
