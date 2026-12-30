@@ -143,6 +143,10 @@ final class PortalAuthTest extends TestCase
                 ->assertRedirect()->assertSessionHas('success');
             $this->assertSame($newEmail,$user->fresh()->email);
             $this->assertSame($newEmail,auth()->user()->email);
+            $google=$this->account('user');
+            DB::table('users')->where('id',$google->id)->update(['password'=>null,'google_id'=>'synthetic-google-'.bin2hex(random_bytes(4))]);
+            $this->actingAs($google->fresh())->post('/portal/profil/email',['email'=>'google-'.bin2hex(random_bytes(5)).'@example.test'])
+                ->assertRedirect()->assertSessionHas('success');
             $this->post('/portal/profil',['name'=>'Invalid','avatar'=>UploadedFile::fake()->create('bad.txt',1,'text/plain')])
                 ->assertSessionHasErrors('avatar');
         }finally{
