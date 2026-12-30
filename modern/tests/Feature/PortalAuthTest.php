@@ -105,6 +105,25 @@ final class PortalAuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_student_calendar_limits_agenda_to_global_and_paid_programs(): void
+    {
+        $student=$this->account('user');
+        DB::table('pendaftar')->insert([
+            'user_id'=>$student->id,'user_email'=>$student->email,'program'=>'offline','nama'=>'Calendar Pilot',
+            'whatsapp'=>'0','status_pembayaran'=>'lunas',
+        ]);
+        DB::table('agenda')->insert([
+            ['judul'=>'Calendar global pilot','tanggal'=>DB::raw('CURRENT_DATE + 1'),'cakupan'=>'global'],
+            ['judul'=>'Calendar offline pilot','tanggal'=>DB::raw('CURRENT_DATE + 2'),'cakupan'=>'offline'],
+            ['judul'=>'Calendar online hidden pilot','tanggal'=>DB::raw('CURRENT_DATE + 3'),'cakupan'=>'online'],
+        ]);
+        $this->actingAs($student)->get('/portal/peserta/kalender')->assertOk()
+            ->assertSeeInOrder(['Calendar global pilot','Calendar offline pilot'])
+            ->assertDontSee('Calendar online hidden pilot');
+        $this->get('/portal/peserta')->assertOk()->assertSee(route('portal.student.calendar'));
+        $this->actingAs($this->account('pengajar'))->get('/portal/peserta/kalender')->assertForbidden();
+    }
+
     public function test_teacher_agenda_shows_upcoming_events_across_programs(): void
     {
         DB::table('agenda')->insert([
