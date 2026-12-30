@@ -12,9 +12,30 @@ by this ledger. Verif is a separate migration stream.
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
 | Enrollment / finance | Enrollment CI passed; internal payment service passed CI (52771626446) | Legacy price, discount, invoice and payment parity |
 | Integration | Receipt retry and real-client Verif contract passed; notification parity pending | Verif API contract, retry, revoke, notifications and PDF parity |
-| Portal | Dashboard, academic workflow, gated finance, teacher materials, account profile and student calendar pilots committed; latest CI evidence in Actions | Feature parity, mobile UI, accessibility, authorization tests |
+| Portal | Student calendar month UI, admin agenda, mentoring and director SDM pilots added; pending CI for this revision | Wider student/teacher parity and staging |
+| Verif | Public lookup, document/staff API, staff profile/recovery, invoices, number recap and audit pilot passed CI in separate repo | SMTP staging, broader reports and visual parity |
+| Staging | Pending | Browser/device, storage paths and accessibility on disposable staging |
 | Verif | Public lookup, document/staff API and original HTTP contract passed in separate repo; human staff UI pending | Separate branch and contract tests, old URLs/token/PDF preserved |
 | Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
+
+## Route and module parity snapshot
+
+This matrix reflects the PHP handlers and Laravel routes currently in the branch.
+“Staging” means code and CI exist but deployment-specific behavior still needs a
+non-production browser/storage check.
+
+| Module | State | Evidence / remaining |
+|---|---|---|
+| Guest registration and portal login | Partial | `/register`, `/login`, role and active-account tests exist; full legacy field/channel parity and migration cutover are not established. |
+| Participant dashboard/profile/material/task | Partial | `/portal/peserta`, `/portal/profil`, protected downloads and task workflows are tested; payment workflow remains gated. |
+| Participant calendar | CI pilot | `/portal/peserta/kalender` includes month navigation and only global plus paid-program events; real device layout remains staging-only. |
+| Teacher materials/tasks/RPP/attendance/report | CI pilot | `/portal/pengajar/*` supports tested workflows; assignment scope is stricter for staff than legacy generic journal download. |
+| Teacher agenda | Read-only parity | `/portal/pengajar/agenda` shows all upcoming scopes; agenda writes belong to admin. |
+| Admin agenda | CI pilot | `/portal/admin/agenda` is admin-only for add/delete; synthetic tests check role, scope and data. |
+| Mentoring | CI pilot | `/portal/pengajar/perwalian` is visible to staff; only director can assign/revoke, with active-staff and paid-private target checks. |
+| SDM/performance | CI pilot | `/portal/direktur/sdm` is director-only and preserves self-account protection; broader audit trail is not added because the PHP handler has none. |
+| Payment and Verif integration | Gated / decision | Internal payment operations are tested; public concurrent legacy/Laravel writers, mail and remote recovery remain disabled pending reconciliation. |
+| Mobile, filesystem and cutover | Staging / decision | CI uses disposable PostgreSQL and synthetic files; no production routes, storage, SMTP or devices were tested. |
 
 ## Dashboard inventory and migration mapping
 
@@ -27,7 +48,7 @@ components first, then Livewire where interaction requires it.
 | pages/akun/materi.php | Student home/materials | Paid enrollments, attendance percentages, private downloads |
 | pages/akun/unggah-tugas.php | Assignment upload | Ownership, program eligibility, file validation |
 | pages/akun/riwayat-tugas.php | Assignment history | Self-only records, review grades, hide not delete |
-| pages/akun/kalender.php | Student calendar | Global + paid-program agendas |
+| pages/akun/kalender.php | Student calendar | Global + paid-program agenda list and interactive month grid |
 | pages/akun/pendaftaran-saya.php | Enrollment/payment | user_id or legacy email only when user_id IS NULL |
 | pages/akun/profil.php | Profile/account | Existing IDs, avatar, email sync, password hashes |
 | pengajar/index.php | Teacher home | Existing four stats and quick actions; label global scope |
@@ -36,9 +57,9 @@ components first, then Livewire where interaction requires it.
 | pengajar/tugas.php | Assignment review | Assignment scope and grade/review parity |
 | pengajar/absensi.php | Attendance | Paid participants, valid status, upsert participant/date |
 | pengajar/rekap.php | Attendance report | Staff role and appropriate data scope |
-| pengajar/wali.php | Mentoring | Verify ownership and director policy |
+| pengajar/wali.php | Mentoring | Staff list; director-only assignment/revocation; paid private participant |
 | pengajar/rpp.php | Lesson plans | Staff read/create, owner or director delete |
-| pengajar/sdm.php | HR/performance | Director-only access |
+| pengajar/sdm.php | HR/performance | Director-only aggregates and access toggle; self-toggle denied |
 | layouts/akun-header.php / layouts/pengajar-header.php | Shared portal shell | Role-aware navigation, theme, responsive sidebar |
 
 Inventory is not proof of every implementation detail. Audit each write
@@ -77,7 +98,7 @@ Pricing uses active database rows, preserves normal per-session and dauroh per-p
 
 ## Payment and dashboard pilot
 
-Internal payment service checks active admin, preserves amount and invoice on repeated confirmation, and atomically inserts an existing Verif outbox job. No public payment write route. Re-payment of a previously verified cancelled invoice is intentionally blocked until remote restore/reconciliation is implemented. Existing worker is not yet validated for concurrent confirm/cancel, partial upload, notifications or remote outages. Legacy and modern payment writers must not run concurrently. Read-only Blade dashboards now query real paid-enrollment materials, attendance, agenda, assignments and teacher organization-wide statistics. Downloads, writes, admin and director functions still need migration. No production cutover.
+Internal payment service checks active admin, preserves amount and invoice on repeated confirmation, and atomically inserts an existing Verif outbox job. No public payment write route. Re-payment of a previously verified cancelled invoice is intentionally blocked until remote restore/reconciliation is implemented. Existing worker is not yet validated for concurrent confirm/cancel, partial upload, notifications or remote outages. Legacy and modern payment writers must not run concurrently. Read-only Blade dashboards now query real paid-enrollment materials, attendance, agenda, assignments and teacher organization-wide statistics. Several entry points remain partial. Admin agenda, mentoring and SDM are now in the pilot; public writes and production cutover remain gated.
 
 ## Verif receipt reliability
 
