@@ -1,0 +1,2 @@
+# The pilot must never be served from the legacy document root.
+Require all denied

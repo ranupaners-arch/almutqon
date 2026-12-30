@@ -8,8 +8,8 @@ $root = __DIR__;
 $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
 if (PHP_SAPI === 'cli-server') {
-    $blocked = '#^/(?:config|database|docs|tests|tools|storage|src)(?:/|$)|^/\.|^/assets/(?:jurnal|materi)(?:/|$)|^/assets/.*\.(?:php|phtml|phar|php[0-9]*)$#i';
-    if (preg_match($blocked, $path) || preg_match('#\.(?:md|env|example)$#i', $path)) {
+    $blocked = '#^/(?:config|database|docs|tests|tools|storage|src|modern)(?:/|$)|^/\.|^/assets/(?:jurnal|materi)(?:/|$)|^/assets/.*\.(?:php|phtml|phar|php[0-9]*)$#i';
+    if (preg_match($blocked, rawurldecode($path)) || preg_match('#\.(?:md|env|example)$#i', $path)) {
         http_response_code(404);
         exit('Not found');
     }
