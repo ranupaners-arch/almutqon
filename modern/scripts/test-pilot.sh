@@ -20,6 +20,8 @@ find modern -path modern/vendor -prune -o -type f -name '*.php' -print0 | xargs 
   cd modern
   composer validate --no-check-publish
   composer install --no-interaction --prefer-dist
+  export APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+  export SESSION_SECURE_COOKIE=false
   php artisan config:clear
   php artisan route:list
   composer test

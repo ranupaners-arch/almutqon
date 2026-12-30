@@ -1,0 +1,76 @@
+<?php
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class PortalAuthTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertSame('testing', app()->environment());
+        $this->assertSame('almutqon_migration_test', DB::connection()->getDatabaseName());
+        DB::beginTransaction();
+    }
+    protected function tearDown(): void
+    {
+        if (DB::transactionLevel() > 0) DB::rollBack();
+        parent::tearDown();
+    }
+    private function account(string $role, int $active = 1): User
+    {
+        $id = DB::table('users')->insertGetId([
+            'name' => 'Pilot account',
+            'email' => bin2hex(random_bytes(8)).'@example.test',
+            'password' => password_hash('test-password-123', PASSWORD_DEFAULT),
+            'peran' => $role,
+            'aktif' => $active,
+            'staff_id' => $role === 'user' ? null : '9890'.str_pad((string)random_int(1,999999),6,'0',STR_PAD_LEFT),
+        ]);
+        return User::query()->findOrFail($id);
+    }
+    public function test_guest_denied_and_student_role_isolated(): void
+    {
+        $this->get('/portal')->assertRedirect(route('login'));
+        $student = $this->account('user');
+        $this->post('/login', ['identity' => $student->email, 'password' => 'test-password-123'])->assertRedirect(route('portal'));
+        $this->assertAuthenticatedAs($student);
+        $this->get('/portal')->assertOk();
+        $this->get('/portal/peserta')->assertOk();
+        $this->get('/portal/pengajar')->assertForbidden();
+        $this->get('/portal/direktur')->assertForbidden();
+        $this->get('/portal/admin')->assertForbidden();
+        $this->assertSame($student->password, $student->fresh()->password);
+        $this->post('/logout')->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+    public function test_teacher_staff_id_and_revocation(): void
+    {
+        $teacher = $this->account('pengajar');
+        $this->post('/login', ['identity' => $teacher->staff_id, 'password' => 'test-password-123'])->assertRedirect(route('portal'));
+        $this->get('/portal/pengajar')->assertOk();
+        $this->get('/portal/peserta')->assertForbidden();
+        $this->get('/portal/direktur')->assertForbidden();
+        DB::table('users')->where('id', $teacher->id)->update(['aktif' => 0]);
+        $this->get('/portal/pengajar')->assertForbidden();
+        $this->assertGuest();
+    }
+    public function test_inactive_and_wrong_password_rejected(): void
+    {
+        $inactive = $this->account('user', 0);
+        $this->post('/login', ['identity' => $inactive->email, 'password' => 'test-password-123'])->assertSessionHasErrors('identity');
+        $this->assertGuest();
+        $student = $this->account('user');
+        $this->post('/login', ['identity' => $student->email, 'password' => 'wrong'])->assertSessionHasErrors('identity');
+        $this->assertGuest();
+    }
+    public function test_director_and_admin_distinct(): void
+    {
+        $this->actingAs($this->account('direktur'))->get('/portal/direktur')->assertOk();
+        $this->get('/portal/admin')->assertForbidden();
+        $this->actingAs($this->account('admin'))->get('/portal/admin')->assertOk();
+        $this->get('/portal/direktur')->assertForbidden();
+    }
+}
