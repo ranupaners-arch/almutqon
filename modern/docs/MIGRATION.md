@@ -82,3 +82,7 @@ Internal payment service checks active admin, preserves amount and invoice on re
 ## Verif receipt reliability
 
 A create response must contain a valid token/code/URL and active status. PDF replacement failures remain failed and queued even when a remote token already exists. Retry workers skip only synced documents. A regression test uses a fake transport, no network. Existing synced documents that lack PDFs need a separate reconciliation audit; concurrent confirm/cancel and remote recovery are not yet production-certified.
+
+## Academic workflow
+
+Laravel pilot now supports private material and assignment download, assignment upload/hide, scoped grading, RPP create/delete, and attendance upsert. Staff assignment access is stricter than legacy generic journal downloads. RPP material must match program; invalid attendance rows reject the whole batch. Tests cover ownership, grade and paid enrollment denial. Upload filesystem cleanup on rollback is implemented, but crash recovery and real storage fixtures require staging validation. No production routing changes.

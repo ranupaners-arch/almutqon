@@ -16,7 +16,7 @@ final class PortalDashboardController
         $paid=$enrollments->where('status_pembayaran','lunas');
         $programs=$paid->pluck('program')->unique()->values();
         $materials=DB::table('materi_kursus')->whereIn('program',$programs)->orderByDesc('created_at')
-            ->limit(30)->get(['judul','program','created_at']);
+            ->limit(30)->get(['id','judul','program','created_at']);
         $agenda=DB::table('agenda')->whereIn('cakupan',['global',...$programs->all()])
             ->where('tanggal','>=',DB::raw('CURRENT_DATE'))->orderBy('tanggal')->orderBy('jam_mulai')
             ->limit(10)->get(['judul','tanggal','jam_mulai','cakupan']);
@@ -25,7 +25,7 @@ final class PortalDashboardController
             ->groupBy('pendaftar_id')->get()->keyBy('pendaftar_id');
         $tasks=DB::table('jurnal_peserta')->whereIn('pendaftar_id',$paid->pluck('id'))
             ->where('user_email',$account->email)->where('hapus_user',0)->orderByDesc('id')
-            ->limit(30)->get(['judul_jurnal','status_review','nilai']);
+            ->limit(30)->get(['id','judul_jurnal','status_review','nilai']);
         return view('portal.student',compact('account','enrollments','paid','materials','agenda','attendance','tasks'));
     }
     public function teacher(Request $request): View

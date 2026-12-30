@@ -1,0 +1,54 @@
+<?php
+namespace Tests\Feature;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class AcademicWorkflowTest extends TestCase
+{
+    protected function setUp():void{
+        parent::setUp();$this->assertSame('testing',app()->environment());
+        $this->assertSame('almutqon_migration_test',DB::connection()->getDatabaseName());DB::beginTransaction();
+    }
+    protected function tearDown():void{
+        if(DB::transactionLevel()>0)DB::rollBack();parent::tearDown();
+    }
+    private function account(string $role='user'):User{
+        return User::findOrFail(DB::table('users')->insertGetId(['name'=>'Test','email'=>bin2hex(random_bytes(8)).'@example.test','peran'=>$role]));
+    }
+    private function enrollment(User $user,string $status='lunas'):int{
+        return (int)DB::table('pendaftar')->insertGetId(['user_id'=>$user->id,'user_email'=>$user->email,'program'=>'offline','nama'=>'Test','whatsapp'=>'0','status_pembayaran'=>$status]);
+    }
+    public function test_rpp_ownership_and_attendance_scope():void{
+        $teacher=$this->account('pengajar');$other=$this->account('pengajar');$student=$this->account();
+        $paid=$this->enrollment($student);$unpaid=$this->enrollment($student,'belum');
+        $this->actingAs($teacher)->post('/portal/pengajar/rpp',['program'=>'offline','judul'=>'Test lesson'])->assertRedirect(route('portal.plans'));
+        $id=DB::table('rpp')->where('pengajar_id',$teacher->id)->value('id');
+        $this->actingAs($other)->delete('/portal/pengajar/rpp/'.$id)->assertNotFound();
+        $this->actingAs($teacher)->post('/portal/pengajar/absensi',['program'=>'offline','tanggal'=>'2026-12-30','hadir'=>[$paid=>'hadir']])->assertRedirect();
+        $this->assertSame('hadir',DB::table('absensi')->where('pendaftar_id',$paid)->value('status'));
+        $this->post('/portal/pengajar/absensi',['program'=>'offline','tanggal'=>'2026-12-30','hadir'=>[$unpaid=>'hadir']])->assertSessionHasErrors('hadir');
+        $this->assertFalse(DB::table('absensi')->where('pendaftar_id',$unpaid)->exists());
+        $this->actingAs($student)->post('/portal/pengajar/rpp',['program'=>'offline','judul'=>'Denied'])->assertForbidden();
+    }
+    public function test_assignment_review_is_scoped_to_teacher():void{
+        $teacher=$this->account('pengajar');$other=$this->account('pengajar');$student=$this->account();
+        $id=DB::table('jurnal_peserta')->insertGetId(['user_email'=>$student->email,'pendaftar_id'=>$this->enrollment($student),'pengajar_id'=>$teacher->id,'judul_jurnal'=>'Test','path_file'=>'fake.pdf']);
+        $this->actingAs($other)->post('/portal/pengajar/tugas/'.$id.'/nilai',['status_review'=>'acc','nilai'=>'A'])->assertNotFound();
+        $this->actingAs($teacher)->post('/portal/pengajar/tugas/'.$id.'/nilai',['status_review'=>'pending','nilai'=>'A'])->assertRedirect(route('portal.tasks'));
+        $this->assertSame('acc',DB::table('jurnal_peserta')->where('id',$id)->value('status_review'));
+        $this->actingAs($student)->post('/portal/peserta/tugas/'.$id.'/sembunyikan')->assertRedirect(route('portal.student'));
+        $this->assertSame(1,(int)DB::table('jurnal_peserta')->where('id',$id)->value('hapus_user'));
+    }
+    public function test_material_download_denies_unpaid_and_resolves_private_file():void{
+        $student=$this->account();$this->enrollment($student);
+        $root=sys_get_temp_dir().'/almutqon-'.bin2hex(random_bytes(8));mkdir($root.'/materi',0700,true);file_put_contents($root.'/materi/example.pdf','%PDF-1.4');
+        config(['portal.storage_root'=>$root,'portal.legacy_assets_root'=>$root]);
+        try{
+            $id=DB::table('materi_kursus')->insertGetId(['program'=>'offline','judul'=>'Allowed','path_file'=>'storage/materi/example.pdf']);
+            $denied=DB::table('materi_kursus')->insertGetId(['program'=>'online','judul'=>'Denied','path_file'=>'storage/materi/example.pdf']);
+            $this->actingAs($student)->get('/portal/materi/'.$id.'/unduh')->assertOk()->assertDownload('Allowed.pdf');
+            $this->get('/portal/materi/'.$denied.'/unduh')->assertNotFound();
+        }finally{unlink($root.'/materi/example.pdf');rmdir($root.'/materi');rmdir($root);}
+    }
+}
