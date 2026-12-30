@@ -3,6 +3,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\ParticipantReset;
@@ -116,6 +117,38 @@ final class PortalAuthTest extends TestCase
         $this->get('/portal/pengajar/agenda')->assertOk()
             ->assertSeeInOrder(['Pilot today', 'Pilot later'])->assertDontSee('Pilot past');
         $this->actingAs($this->account('user'))->get('/portal/pengajar/agenda')->assertForbidden();
+    }
+
+    public function test_profile_updates_name_avatar_and_email_with_legacy_password_rules(): void
+    {
+        $user=$this->account('user');
+        $other=$this->account('user');
+        $root=sys_get_temp_dir().'/almutqon-avatar-'.bin2hex(random_bytes(8));
+        config(['portal.avatar_root'=>$root]);
+        try{
+            $this->actingAs($user)->get('/portal/profil')->assertOk()->assertSee('Email akun');
+            $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nm4sAAAAASUVORK5CYII=');
+            $this->post('/portal/profil',['name'=>'Updated Pilot','avatar'=>UploadedFile::fake()->createWithContent('avatar.png',$png)])
+                ->assertRedirect()->assertSessionHas('success');
+            $this->assertSame('Updated Pilot',$user->fresh()->name);
+            $avatar=$user->fresh()->avatar;
+            $this->assertStringStartsWith('assets/avatars/avt_',$avatar);
+            $this->assertFileExists($root.'/'.basename($avatar));
+            $this->post('/portal/profil/email',['email'=>$other->email,'password_saat_ini'=>'wrong'])
+                ->assertSessionHasErrors('password_saat_ini');
+            $this->post('/portal/profil/email',['email'=>$other->email,'password_saat_ini'=>'test-password-123'])
+                ->assertSessionHasErrors('email');
+            $newEmail='updated-'.bin2hex(random_bytes(6)).'@example.test';
+            $this->post('/portal/profil/email',['email'=>$newEmail,'password_saat_ini'=>'test-password-123'])
+                ->assertRedirect()->assertSessionHas('success');
+            $this->assertSame($newEmail,$user->fresh()->email);
+            $this->assertSame($newEmail,auth()->user()->email);
+            $this->post('/portal/profil',['name'=>'Invalid','avatar'=>UploadedFile::fake()->create('bad.txt',1,'text/plain')])
+                ->assertSessionHasErrors('avatar');
+        }finally{
+            foreach(glob($root.'/*')?:[] as $file)unlink($file);
+            if(is_dir($root))rmdir($root);
+        }
     }
 
     public function test_participant_recovery_uses_one_time_links_and_skips_staff(): void
