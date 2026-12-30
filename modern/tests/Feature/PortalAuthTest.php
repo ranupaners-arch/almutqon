@@ -125,6 +125,22 @@ final class PortalAuthTest extends TestCase
         $this->actingAs($this->account('pengajar'))->get('/portal/peserta/kalender')->assertForbidden();
     }
 
+    public function test_staff_performance_is_director_only_and_cannot_revoke_self(): void
+    {
+        $director=$this->account('direktur');
+        $teacher=$this->account('pengajar');
+        $this->actingAs($director)->get('/portal/direktur/sdm')->assertOk()
+            ->assertSee('SDM &amp; Kinerja')->assertSee($teacher->name);
+        $this->actingAs($teacher)->get('/portal/direktur/sdm')->assertForbidden();
+        $this->post('/portal/direktur/sdm',['toggle_aktif'=>$teacher->id])->assertForbidden();
+        $this->actingAs($director)->post('/portal/direktur/sdm',['toggle_aktif'=>$director->id])
+            ->assertRedirect()->assertSessionHasErrors('toggle_aktif');
+        $this->assertSame(1,(int)$director->fresh()->aktif);
+        $this->post('/portal/direktur/sdm',['toggle_aktif'=>$teacher->id])->assertRedirect()->assertSessionHas('success');
+        $this->assertSame(0,(int)$teacher->fresh()->aktif);
+        $this->get('/portal/direktur/sdm')->assertOk()->assertSee('Dicabut');
+    }
+
     public function test_mentoring_is_visible_to_staff_but_director_only_to_change(): void
     {
         $teacher=$this->account('pengajar');
