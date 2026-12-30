@@ -20,6 +20,27 @@ final class AcademicWorkflowTest extends TestCase
     private function enrollment(User $user,string $status='lunas'):int{
         return (int)DB::table('pendaftar')->insertGetId(['user_id'=>$user->id,'user_email'=>$user->email,'program'=>'offline','nama'=>'Test','whatsapp'=>'0','status_pembayaran'=>$status]);
     }
+    public function test_attendance_report_filters_paid_students_and_saves_agreed_days():void{
+        $teacher=$this->account('pengajar');$student=$this->account();$unpaid=$this->account();
+        $paidId=$this->enrollment($student);$unpaidId=$this->enrollment($unpaid,'belum');
+        DB::table('pendaftar')->where('id',$paidId)->update(['nama'=>'Paid report student']);
+        DB::table('pendaftar')->where('id',$unpaidId)->update(['nama'=>'Unpaid report student']);
+        DB::table('absensi')->insert([
+            ['pendaftar_id'=>$paidId,'tanggal'=>'2026-12-28','status'=>'hadir'],
+            ['pendaftar_id'=>$paidId,'tanggal'=>'2026-12-29','status'=>'izin'],
+        ]);
+        $this->actingAs($teacher)->post('/portal/pengajar/rekap',[
+            'program'=>'offline','scope'=>'program','dari'=>'2026-12-28','sampai'=>'2026-12-29','hari'=>['Senin'],
+        ])->assertRedirect(route('portal.attendance.report',['program'=>'offline','dari'=>'2026-12-28','sampai'=>'2026-12-29']));
+        $this->get('/portal/pengajar/rekap?program=offline&dari=2026-12-28&sampai=2026-12-29')
+            ->assertOk()->assertSee('Paid report student')->assertDontSee('Unpaid report student')
+            ->assertSee('50%')->assertSee('1 di luar jadwal');
+        $this->post('/portal/pengajar/rekap',[
+            'program'=>'offline','scope'=>(string)$paidId,'dari'=>'2026-12-28','sampai'=>'2026-12-29','hari'=>['Selasa'],
+        ])->assertRedirect();
+        $this->assertSame('Selasa',DB::table('jadwal_sepakatan')->where('pendaftar_id',$paidId)->value('hari'));
+        $this->actingAs($student)->get('/portal/pengajar/rekap')->assertForbidden();
+    }
     public function test_rpp_ownership_and_attendance_scope():void{
         $teacher=$this->account('pengajar');$other=$this->account('pengajar');$student=$this->account();
         $paid=$this->enrollment($student);$unpaid=$this->enrollment($student,'belum');
