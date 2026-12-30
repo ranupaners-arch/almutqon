@@ -66,6 +66,8 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
     });
     Route::middleware(ActiveRole::class.':'.implode(',',User::STAFF_ROLES))->group(function():void {
         Route::get('/portal/pengajar/agenda', [PortalDashboardController::class, 'agenda'])->name('portal.agenda');
+        Route::get('/portal/pengajar/perwalian',[TeacherWorkController::class,'mentoring'])->name('portal.mentoring');
+        Route::post('/portal/pengajar/perwalian',[TeacherWorkController::class,'mentoring']);
         Route::get('/portal/pengajar/materi',[TeacherWorkController::class,'materials'])->name('portal.materials');
         Route::post('/portal/pengajar/materi',[TeacherWorkController::class,'storeMaterial'])->name('portal.materials.store');
         Route::get('/portal/pengajar/tugas',[TeacherWorkController::class,'tasks'])->name('portal.tasks');
