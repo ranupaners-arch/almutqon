@@ -269,17 +269,20 @@ final class PortalAuthTest extends TestCase
     }
     public function test_socialite_google_driver_initializes_offline_with_fake_config(): void
     {
-        config(['services.google'=>[
-            'client_id'=>'synthetic-client-id',
-            'client_secret'=>'synthetic-client-secret',
-            'redirect'=>'http://almutqon.test/auth/google/callback',
-        ]]);
+        config([
+            'integrations.google_oauth.enabled'=>true,
+            'services.google'=>[
+                'client_id'=>'synthetic-client-id',
+                'client_secret'=>'synthetic-client-secret',
+                'redirect'=>'http://almutqon.test/auth/google/callback',
+            ],
+        ]);
         $driver=Socialite::driver('google');
         $this->assertInstanceOf(GoogleProvider::class,$driver);
-        $response=(new SocialiteGoogleOAuthProvider())->redirect();
-        $target=$response->getTargetUrl();
-        $this->assertSame('accounts.google.com',parse_url($target,PHP_URL_HOST));
-        $this->assertNotEmpty(session()->get('state'));
+        $response=$this->get('/auth/google');
+        $target=$response->headers->get('Location');
+        $this->assertSame('accounts.google.com',parse_url((string)$target,PHP_URL_HOST));
+        $response->assertSessionHas('state');
     }
 
     private function fakeGoogleProvider(GoogleOAuthIdentity $identity): void
