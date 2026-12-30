@@ -12,7 +12,7 @@ by this ledger. Verif is a separate migration stream.
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
 | Enrollment / finance | Enrollment CI passed; internal payment service passed CI (52771626446) | Legacy price, discount, invoice and payment parity |
 | Integration | Receipt retry and real-client Verif contract passed; notification parity pending | Verif API contract, retry, revoke, notifications and PDF parity |
-| Portal | Dashboard, academic workflow and gated finance forms passed CI (52776531611); remaining modules pending | Feature parity, mobile UI, accessibility, authorization tests |
+| Portal | Dashboard, academic workflow, gated finance, teacher materials and account profile pilots committed; latest CI evidence in Actions | Feature parity, mobile UI, accessibility, authorization tests |
 | Verif | Public lookup, document/staff API and original HTTP contract passed in separate repo; human staff UI pending | Separate branch and contract tests, old URLs/token/PDF preserved |
 | Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
 
@@ -105,6 +105,16 @@ Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with rea
 ## Participant registration pilot
 
 /login links to /register. Guest form uses the shared member sequence, bcrypt and session rotation. Compared with auth/register.php this is a Laravel form redirect, not a legacy JSON replacement. Require six characters and reject passwords above bcrypt's 72-byte limit. Existing unlinked enrollment emails require assisted verification because legacy ownership falls back to email. Complete email verification and concurrent ownership reconciliation before rollout. OAuth and password recovery remain pending.
+
+## Account profile pilot
+
+/portal/profil allows any authenticated active role to update the legacy name,
+avatar, and email fields. Avatar uploads accept JPEG, PNG, or WebP up to 1 MB,
+use random names, and remove replaced files only after the database update.
+Email changes preserve the legacy current-password check for password accounts,
+allow blank current password for Google accounts, normalize to lowercase, and
+reject duplicate or unchanged addresses. Tests use temporary storage and
+synthetic accounts; the chosen public avatar root still needs staging validation.
 
 ## Teacher calendar
 
