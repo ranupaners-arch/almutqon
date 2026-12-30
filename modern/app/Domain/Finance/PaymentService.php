@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\PaymentConfirmed;
 
 final class PaymentService
 {
@@ -15,7 +17,8 @@ final class PaymentService
         if (!in_array($method, ['bank','qris','ewallet'], true)) {
             throw ValidationException::withMessages(['metode' => 'Metode pembayaran tidak valid.']);
         }
-        return DB::transaction(function () use ($actorId, $enrollmentId, $method): string {
+        $notify = false;
+        $invoice = DB::transaction(function () use ($actorId, $enrollmentId, $method, &$notify): string {
             $this->authorize($actorId);
             $row = DB::table('pendaftar')->lockForUpdate()->find($enrollmentId);
             if (!$row) throw ValidationException::withMessages(['pendaftar' => 'Pendaftaran tidak ditemukan.']);
@@ -35,8 +38,22 @@ final class PaymentService
                 'metode_pembayaran'=>$method,'tanggal_bayar'=>DB::raw('NOW()'),
             ]);
             $this->enqueue('doc_register',$enrollmentId);
+            $notify = true;
             return $invoice;
         });
+        if ($notify && config('integrations.notifications.email_enabled')) {
+            $row = DB::table('pendaftar')->where('id', $enrollmentId)->first();
+            if ($row && is_string($row->user_email) && filter_var($row->user_email, FILTER_VALIDATE_EMAIL)) {
+                try {
+                    Notification::route('mail', $row->user_email)->notify(new PaymentConfirmed(
+                        (string) $row->enrollment_id, (string) $row->nama, (int) $row->biaya, $invoice
+                    ));
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            }
+        }
+        return $invoice;
     }
 
     public function cancel(int $actorId, int $enrollmentId): void

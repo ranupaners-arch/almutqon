@@ -6,6 +6,8 @@ namespace App\Domain\Enrollment;
 use App\Domain\Identity\IdentityService;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\EnrollmentReceived;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -42,7 +44,7 @@ final class EnrollmentService
         if (!$validChannel) {
             throw ValidationException::withMessages(['kanal' => 'Kanal pembayaran tidak valid.']);
         }
-        return DB::transaction(function () use ($userId, $data, $channel): array {
+        $result = DB::transaction(function () use ($userId, $data, $channel): array {
             $user = User::query()->lockForUpdate()->find($userId);
             if (!$user || $user->aktif !== 1 || $user->peran !== 'user') {
                 throw ValidationException::withMessages(['akun' => 'Akun peserta tidak aktif atau tidak valid.']);
@@ -71,5 +73,19 @@ final class EnrollmentService
             }
             return ['id' => $id, 'member_id' => $memberId, 'enrollment_id' => $enrollmentId, ...$quote];
         });
+        if (config('integrations.notifications.email_enabled')) {
+            $email = User::query()->whereKey($userId)->value('email');
+            if (is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                try {
+                    Notification::route('mail', $email)->notify(new EnrollmentReceived(
+                        (string) $result['enrollment_id'], (string) $data['nama'], (string) $data['program'],
+                        (int) $result['biaya'], (string) $data['metode_bayar'], $channel
+                    ));
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            }
+        }
+        return $result;
     }
 }

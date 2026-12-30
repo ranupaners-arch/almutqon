@@ -11,9 +11,8 @@ by this ledger. Verif is a separate migration stream.
 | Identity | Adapter passed CI (52769470232) | Existing ID, sequence, rollback, concurrency tests pass |
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
 | Enrollment / finance | Enrollment CI passed; internal payment service passed CI (52771626446) | Legacy price, discount, invoice and payment parity |
-| Integration | Receipt retry and real-client Verif contract passed; notification parity pending | Verif API contract, retry, revoke, notifications and PDF parity |
+| Integration | Receipt retry and real-client Verif contract passed; Laravel email notice pilot is fake-tested and off by default | Verif API contract, retry, revoke, WhatsApp delivery and PDF parity |
 | Portal | Interactive student calendar, admin agenda, mentoring and director SDM pilots passed CI #73 (615fc59) | Wider student/teacher parity and staging |
-| Verif | Public lookup, document/staff API, staff profile/recovery, invoices, number recap and audit pilot passed CI in separate repo | SMTP staging, broader reports and visual parity |
 | Staging | Pending | Browser/device, storage paths and accessibility on disposable staging |
 | Verif | Public lookup, document/staff API and original HTTP contract passed in separate repo; human staff UI pending | Separate branch and contract tests, old URLs/token/PDF preserved |
 | Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
@@ -26,7 +25,7 @@ non-production browser/storage check.
 
 | Module | State | Evidence / remaining |
 |---|---|---|
-| Guest registration and portal login | Partial | `/register`, `/login`, role and active-account tests exist; full legacy field/channel parity and migration cutover are not established. |
+| Guest registration and portal login | CI pilot | `/register` creates user accounts; `/portal/peserta/daftar` preserves legacy enrollment fields and BSI/BRI/KROM/SEABANK, QRIS, and ShopeePay/DANA/GoPay channel validation behind the finance pilot. OAuth remains deferred. |
 | Participant dashboard/profile/material/task | Partial | `/portal/peserta`, `/portal/profil`, protected downloads and task workflows are tested; payment workflow remains gated. |
 | Participant calendar | CI pilot | `/portal/peserta/kalender` includes month navigation and only global plus paid-program events; real device layout remains staging-only. |
 | Teacher materials/tasks/RPP/attendance/report | CI pilot | `/portal/pengajar/*` supports tested workflows; assignment scope is stricter for staff than legacy generic journal download. |
@@ -34,7 +33,7 @@ non-production browser/storage check.
 | Admin agenda | CI pilot | `/portal/admin/agenda` is admin-only for add/delete; synthetic tests check role, scope and data. |
 | Mentoring | CI pilot | `/portal/pengajar/perwalian` is visible to staff; only director can assign/revoke, with active-staff and paid-private target checks. |
 | SDM/performance | CI pilot | `/portal/direktur/sdm` is director-only and preserves self-account protection; broader audit trail is not added because the PHP handler has none. |
-| Payment and Verif integration | Gated / decision | Internal payment operations are tested; public concurrent legacy/Laravel writers, mail and remote recovery remain disabled pending reconciliation. |
+| Payment and Verif integration | Gated / decision | Payment writes and email/WhatsApp delivery remain disabled by default; Laravel email notice behavior is fake-tested. Public concurrent writers and remote recovery need reconciliation. |
 | Mobile, filesystem and cutover | Staging / decision | CI uses disposable PostgreSQL and synthetic files; no production routes, storage, SMTP or devices were tested. |
 
 ## Dashboard inventory and migration mapping
@@ -90,11 +89,11 @@ The Laravel IdentityService calls the existing config/identity.php with the same
 
 ## Auth pilot
 
-Uses the existing users table, explicit password_verify without rehash or Verif sync writes, Laravel session isolation, active-account checks on each protected request, and strict role routing. Single existing role is preserved; no multi-role schema, Google OAuth, password reset, registration or legacy SSO is introduced yet. Pilot routes are not production dashboards. Local HTTP only uses SESSION_SECURE_COOKIE=false; production HTTPS must use true. Default cache and sessions use files for local single-server use; distributed rate limiting must be configured before production.
+Uses the existing users table, explicit password_verify without rehash or Verif sync writes, Laravel session isolation, active-account checks on each protected request, and strict role routing. Single existing role is preserved. Participant registration and recovery pilots are present; Google OAuth remains deferred and has no Laravel route. The legacy callback links by matching a provider-verified email, but migration needs an isolated provider adapter and explicit account-ownership tests before exposure. No multi-role schema or legacy SSO is introduced. Pilot routes are not production dashboards. Local HTTP only uses SESSION_SECURE_COOKIE=false; production HTTPS must use true. Default cache and sessions use files for local single-server use; distributed rate limiting must be configured before production.
 
 ## Enrollment pilot
 
-Pricing uses active database rows, preserves normal per-session and dauroh per-person calculations, and rejects disabled/missing catalog entries instead of charging stale fallback prices. Discount eligibility and consumption are locked in one registration transaction. Existing legacy writes still have a separate race; do not enable concurrent production writers until legacy flow is patched or cut over. Registration is internal only, with a 24-hour deadline and no invoice before payment. No public write route, notifications, payment confirmation, invoice issuance or Verif calls are added. Tests cover catalog parity, discount exhaustion, server-side pricing and ownership fallback. Channel normalization and remaining legacy validation must be checked before public integration.
+Pricing uses active database rows, preserves normal per-session and dauroh per-person calculations, and rejects disabled/missing catalog entries instead of charging stale fallback prices. Discount eligibility and consumption are locked in one registration transaction. Existing legacy writes still have a separate race; do not enable concurrent production writers until legacy flow is patched or cut over. Registration is available only behind FINANCE_PILOT_ENABLED=false by default, with a 24-hour deadline and no invoice before payment. Enrollment and payment email notices use Laravel notifications behind NOTIFICATIONS_EMAIL_ENABLED=false by default; tests enable the flag only with Notification::fake(). No real email or WhatsApp provider is contacted. Payment confirmation, invoice issuance and Verif outbox writes remain gated by the finance pilot. Tests cover catalog parity, discount exhaustion, server-side pricing and ownership fallback. Channel normalization and remaining legacy validation must be checked before public integration.
 
 ## Payment and dashboard pilot
 
@@ -137,9 +136,9 @@ allow blank current password for Google accounts, normalize to lowercase, and
 reject duplicate or unchanged addresses. Tests use temporary storage and
 synthetic accounts; the chosen public avatar root still needs staging validation.
 
-## Teacher calendar
+## Teacher and admin calendar
 
-/portal/pengajar/agenda follows pengajar/agenda.php: read-only, all scopes, today onward, 50 upcoming items. Student calendar visibility remains limited to global and paid programs. Admin calendar writes are pending.
+/portal/pengajar/agenda follows pengajar/agenda.php: read-only, all scopes, today onward, 50 upcoming items. Student calendar visibility remains limited to global and paid programs. `/portal/admin/agenda` now supports tested admin-only create/delete, and `/portal/peserta/kalender` has month navigation and a monthly grid in CI; device layout remains staging-only.
 
 ## Recovery and checkpoint evidence
 
@@ -152,8 +151,4 @@ The shared portal domain is undecided. Multiple roles, Smart Card NFC/QR attenda
 
 
 ## Student calendar pilot
-The authenticated participant calendar now lists up to ten upcoming agenda rows
-for global scope and each of the participant's paid programs, including legacy
-email-owned enrollments only when `user_id IS NULL`. A role test checks that
-other programs are hidden. The monthly interactive legacy calendar is not yet
-replicated; staging layout and date/time behavior remain unverified.
+The authenticated participant calendar lists upcoming agenda rows for global scope and each paid program, including legacy email-owned enrollments only when `user_id IS NULL`. The month grid and navigation are covered by CI role tests; device layout and date/time display remain staging-only.
