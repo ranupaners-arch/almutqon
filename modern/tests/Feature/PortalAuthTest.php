@@ -142,7 +142,7 @@ final class PortalAuthTest extends TestCase
             $this->post('/portal/profil/email',['email'=>$newEmail,'password_saat_ini'=>'test-password-123'])
                 ->assertRedirect()->assertSessionHas('success');
             $this->assertSame($newEmail,$user->fresh()->email);
-            $this->assertSame($newEmail,auth()->user()->email);
+            $this->get('/portal/profil')->assertOk()->assertSee($newEmail);
             $google=$this->account('user');
             DB::table('users')->where('id',$google->id)->update(['password'=>null,'google_id'=>'synthetic-google-'.bin2hex(random_bytes(4))]);
             $this->actingAs($google->fresh())->post('/portal/profil/email',['email'=>'google-'.bin2hex(random_bytes(5)).'@example.test'])
