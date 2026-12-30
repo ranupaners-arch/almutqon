@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\GoogleOAuthController;
 use App\Domain\Identity\GoogleOAuthProvider;
 use App\Domain\Identity\SocialiteGoogleOAuthProvider;
@@ -16,6 +17,14 @@ use Illuminate\Support\Facades\Route;
 app()->bind(GoogleOAuthProvider::class, SocialiteGoogleOAuthProvider::class);
 
 Route::view('/','public.home')->name('home');
+Route::get('/tentang',[PublicContentController::class,'about'])->name('about');
+Route::get('/pages/tentang/index.php',[PublicContentController::class,'about'])->name('legacy.about');
+Route::get('/program/{program}',[PublicContentController::class,'program'])->whereIn('program',['offline','online','dauroh'])->name('program.show');
+Route::get('/pages/program/{program}.php',[PublicContentController::class,'program'])->whereIn('program',['offline','online','dauroh'])->name('legacy.program.show');
+Route::get('/artikel',[PublicContentController::class,'articles'])->name('articles.index');
+Route::get('/pages/artikel/index.php',[PublicContentController::class,'articles'])->name('legacy.articles.index');
+Route::get('/artikel/{id}',[PublicContentController::class,'article'])->whereNumber('id')->name('articles.show');
+Route::get('/pages/artikel/detail.php',[PublicContentController::class,'legacyArticle'])->name('legacy.articles.show');
 Route::get('/login', fn () => view('auth.login'))->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1');
 Route::middleware('guest')->group(function (): void {
@@ -65,6 +74,9 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
     Route::middleware(ActiveRole::class.':admin')->group(function():void {
         Route::get('/portal/admin/agenda',[PortalDashboardController::class,'adminAgenda'])->name('portal.admin.agenda');
         Route::post('/portal/admin/agenda',[PortalDashboardController::class,'adminAgenda']);
+        Route::get('/portal/admin/artikel',[PublicContentController::class,'adminArticles'])->name('portal.admin.articles');
+        Route::post('/portal/admin/artikel',[PublicContentController::class,'storeArticle'])->name('portal.admin.articles.store');
+        Route::delete('/portal/admin/artikel/{id}',[PublicContentController::class,'deleteArticle'])->whereNumber('id')->name('portal.admin.articles.delete');
         Route::post('/portal/admin/pembayaran/{id}/konfirmasi',[FinancePortalController::class,'confirm'])->whereNumber('id')->name('portal.payment.confirm');
         Route::post('/portal/admin/pembayaran/{id}/batal',[FinancePortalController::class,'cancel'])->whereNumber('id')->name('portal.payment.cancel');
     });
