@@ -36,6 +36,8 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
     Route::get('/portal/profil',[AccountProfileController::class,'show'])->name('portal.profile');
     Route::post('/portal/profil',[AccountProfileController::class,'update'])->name('portal.profile.update');
     Route::post('/portal/profil/email',[AccountProfileController::class,'updateEmail'])->name('portal.profile.email');
+    Route::get('/portal/peserta/kalender', [PortalDashboardController::class, 'studentCalendar'])
+        ->middleware(ActiveRole::class.':user')->name('portal.student.calendar');
     Route::get('/portal/peserta', [PortalDashboardController::class, 'student'])
         ->middleware(ActiveRole::class.':user')->name('portal.student');
     Route::get('/portal/pengajar', [PortalDashboardController::class, 'teacher'])
