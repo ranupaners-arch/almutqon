@@ -85,7 +85,7 @@ A create response must contain a valid token/code/URL and active status. PDF rep
 
 ## Academic workflow
 
-Laravel pilot now supports teacher material listing and upload with the legacy 10 MB PDF/DOC/DOCX checks, private storage and staff attribution, alongside private material and assignment download, assignment upload/hide, scoped grading, RPP create/delete, and attendance upsert. Staff assignment access is stricter than legacy generic journal downloads. RPP material must match program; invalid attendance rows reject the whole batch. Tests cover staff-only material management, MIME rejection, private storage, ownership, grade and paid enrollment denial. Upload filesystem cleanup on rollback is implemented, but crash recovery and real storage fixtures require staging validation. No production routing changes.
+Laravel pilot now supports teacher material listing and upload with the legacy 10 MB PDF/DOC/DOCX checks, private storage and staff attribution, alongside private material and assignment download, assignment upload/hide, scoped grading, RPP create/delete, attendance upsert, and attendance reporting with program/participant agreed weekdays. Staff assignment access is stricter than legacy generic journal downloads. RPP material must match program; invalid attendance rows reject the whole batch. Tests cover staff-only material management, MIME rejection, private storage, attendance report paid-student scope and schedule updates, ownership, grade and paid enrollment denial. Upload filesystem cleanup on rollback is implemented, but crash recovery and real storage fixtures require staging validation. No production routing changes.
 
 ## Frontend and finance portal
 
