@@ -24,6 +24,19 @@ final class PrivateFiles
         return null;
     }
 
+    public function storeMaterial(UploadedFile $file): array
+    {
+        $ext=strtolower($file->getClientOriginalExtension());
+        if(!$file->isValid() || $file->getSize()>10*1024*1024 || !isset(self::MIME[$ext]) || $file->getMimeType()!==self::MIME[$ext]){
+            throw ValidationException::withMessages(['file_materi'=>'File harus PDF, DOC atau DOCX yang valid, maksimal 10 MB.']);
+        }
+        $dir=config('portal.storage_root').'/materi';
+        if(!is_dir($dir) && !mkdir($dir,0750,true) && !is_dir($dir)) throw new RuntimeException('Storage tidak tersedia.');
+        $name='materi_'.bin2hex(random_bytes(16)).'.'.$ext;
+        $file->move($dir,$name);
+        return ['full'=>$dir.'/'.$name,'path'=>'storage/materi/'.$name];
+    }
+
     public function storeJournal(UploadedFile $file): array
     {
         $ext=strtolower($file->getClientOriginalExtension());
