@@ -52,6 +52,8 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
         Route::post('/portal/peserta/daftar',[FinancePortalController::class,'store'])->name('portal.enroll.store');
     });
     Route::middleware(ActiveRole::class.':admin')->group(function():void {
+        Route::get('/portal/admin/agenda',[PortalDashboardController::class,'adminAgenda'])->name('portal.admin.agenda');
+        Route::post('/portal/admin/agenda',[PortalDashboardController::class,'adminAgenda']);
         Route::post('/portal/admin/pembayaran/{id}/konfirmasi',[FinancePortalController::class,'confirm'])->whereNumber('id')->name('portal.payment.confirm');
         Route::post('/portal/admin/pembayaran/{id}/batal',[FinancePortalController::class,'cancel'])->whereNumber('id')->name('portal.payment.cancel');
     });
