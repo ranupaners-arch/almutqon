@@ -109,3 +109,12 @@ Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with rea
 ## Teacher calendar
 
 /portal/pengajar/agenda follows pengajar/agenda.php: read-only, all scopes, today onward, 50 upcoming items. Student calendar visibility remains limited to global and paid programs. Admin calendar writes are pending.
+
+## Recovery and checkpoint evidence
+
+- Almutqon b481a23, Actions 52847965859: 22 tests, 190 assertions including participant registration, director overview and teacher agenda. Verif 04c990c, Actions 52848199129: 6 tests, 102 assertions plus legacy and cross-repository contracts, staff session and QR photo UI. Verif remains a separate application.
+- Participant recovery adds Laravel GET/POST handlers at the legacy paths with 30-minute, single-use password_resets records. Disabled by default. Tests fake on-demand mail. Staff recovery remains legacy pending Verif password synchronization. Google OAuth and general notifications remain open.
+
+## Future direction outside migration scope
+
+The shared portal domain is undecided. Multiple roles, Smart Card NFC/QR attendance, Academic Intelligence and Midad Studio curriculum review are future work, separate from legacy parity and from existing document verification QR links.

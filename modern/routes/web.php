@@ -13,6 +13,19 @@ Route::view('/','public.home')->name('home');
 Route::get('/login', fn () => view('auth.login'))->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1');
 Route::middleware('guest')->group(function (): void {
+    Route::middleware('throttle:12,1,recovery')->group(function (): void {
+        Route::get('/auth/lupa-password.php', function () {
+            abort_unless(config('recovery.enabled'), 404);
+            return view('auth.recovery', ['reset'=>false]);
+        })->name('recovery.request');
+        Route::post('/auth/lupa-password.php', [\App\Http\Controllers\RecoveryController::class, 'requestLink']);
+        Route::get('/auth/reset-password.php', function (Request $request) {
+            abort_unless(config('recovery.enabled'), 404);
+            return response()->view('auth.recovery', ['reset'=>true, 'token'=>is_string($request->query('token')) ? $request->query('token') : ''])
+                ->header('Referrer-Policy', 'no-referrer')->header('Cache-Control', 'no-store');
+        })->name('recovery.reset');
+        Route::post('/auth/reset-password.php', [\App\Http\Controllers\RecoveryController::class, 'reset']);
+    });
     Route::view('/register', 'auth.register')->name('register');
     Route::post('/register', \App\Http\Controllers\RegisterController::class)->middleware('throttle:5,1');
 });

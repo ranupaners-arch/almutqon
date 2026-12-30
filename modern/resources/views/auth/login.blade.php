@@ -4,6 +4,8 @@
 <body style="font-family:system-ui;background:#f5f7f5;color:#17251d;margin:0;padding:24px">
 <main style="max-width:400px;margin:8vh auto;background:white;border:1px solid #dce4dc;border-radius:12px;padding:24px">
 <p style="color:#166534;font-weight:700">AL MUTQON · PILOT</p>
+@if (session('status'))<p role="status">{{ session('status') }}</p>@endif
+@if (config('recovery.enabled'))<a href="{{ route('recovery.request') }}">Lupa password peserta?</a>@endif
 <h1>Masuk MyAlmutqon</h1>
 <p>Belum punya akun? <a href="{{ route('register') }}">Daftar sebagai peserta</a></p>
 @if ($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif

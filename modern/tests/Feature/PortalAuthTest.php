@@ -4,6 +4,8 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\ParticipantReset;
 
 final class PortalAuthTest extends TestCase
 {
@@ -114,5 +116,29 @@ final class PortalAuthTest extends TestCase
         $this->get('/portal/pengajar/agenda')->assertOk()
             ->assertSeeInOrder(['Pilot today', 'Pilot later'])->assertDontSee('Pilot past');
         $this->actingAs($this->account('user'))->get('/portal/pengajar/agenda')->assertForbidden();
+    }
+
+    public function test_participant_recovery_uses_one_time_links_and_skips_staff(): void
+    {
+        Notification::fake();
+        config(['recovery.enabled'=>false]);
+        $this->get('/auth/lupa-password.php')->assertNotFound();
+        config(['recovery.enabled'=>true]);
+        $user = $this->account('user');
+        $staff = $this->account('pengajar');
+        $this->get('/login')->assertSee(route('recovery.request'));
+        $this->get('/auth/lupa-password.php')->assertOk();
+        $this->post('/auth/lupa-password.php', ['email'=>$staff->email])->assertSessionHas('status');
+        Notification::assertNothingSent();
+        $this->post('/auth/lupa-password.php', ['email'=>$user->email])->assertSessionHas('status');
+        $token = DB::table('password_resets')->where('email', $user->email)->value('token');
+        $this->assertNotEmpty($token);
+        Notification::assertSentOnDemand(ParticipantReset::class, fn ($notice, $channels, $recipient) =>
+            $recipient->routes['mail'] === $user->email && str_ends_with($notice->url, '?token='.$token));
+        $this->get('/auth/reset-password.php?token='.$token)->assertOk()->assertSee($token);
+        $input = ['token'=>$token, 'password'=>'replacement-123', 'password_confirmation'=>'replacement-123'];
+        $this->post('/auth/reset-password.php', $input)->assertRedirect(route('login'));
+        $this->assertTrue(password_verify($input['password'], $user->fresh()->password));
+        $this->post('/auth/reset-password.php', $input)->assertSessionHasErrors('token');
     }
 }

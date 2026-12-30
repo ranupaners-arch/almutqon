@@ -9,3 +9,9 @@
 7. Rollback: stop new writes/workers, preserve audit and outbox changes, reconcile data written since switch, and return routing to legacy. Restore database/files only as a coordinated last resort after evaluating data loss. Re-test existing verification URLs and receipts.
 
 No live server, production data, DNS or secrets have been accessed or modified by this checklist.
+
+## Additional staging checks
+
+- Compare old public URL inventory, metadata, canonical tags, indexing and redirects, including PHP-style paths. Preserve IDs and verify payment, invoice, certificate, PDF and QR links against both applications using synthetic fixtures. Keep Verif independent.
+- Keep PARTICIPANT_RECOVERY_ENABLED=false until an isolated exercise with a trusted APP_URL and captured mail. Verify expiry, replay, competing requests, session invalidation, and that staff stay on the synchronized legacy path. Disable the flag and reconcile outstanding tokens before routing back. Never run both recovery writers simultaneously.
+- Validate role navigation, staff deactivation, failure-only login limits and photo QR fallback on mobile. Confirm web server sends legacy-style .php routes to Laravel in staging only. No production routing or DNS changes are authorized by this checklist.
