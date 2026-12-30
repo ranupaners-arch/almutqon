@@ -28,6 +28,19 @@ final class PortalDashboardController
             ->limit(30)->get(['id','judul_jurnal','status_review','nilai']);
         return view('portal.student',compact('account','enrollments','paid','materials','agenda','attendance','tasks'));
     }
+    public function studentCalendar(Request $request): View
+    {
+        $account=$request->user();
+        $programs=DB::table('pendaftar')->where('status_pembayaran','lunas')
+            ->where(fn($q)=>$q->where('user_id',$account->id)
+                ->orWhere(fn($legacy)=>$legacy->whereNull('user_id')->where('user_email',$account->email)))
+            ->distinct()->pluck('program')->filter()->values()->all();
+        $agenda=DB::table('agenda')->whereIn('cakupan',['global',...$programs])
+            ->where('tanggal','>=',DB::raw('CURRENT_DATE'))->orderBy('tanggal')->orderBy('jam_mulai')->orderBy('id')
+            ->limit(10)->get(['judul','tanggal','jam_mulai','jam_selesai','cakupan','lokasi','deskripsi']);
+        return view('portal.student-calendar',compact('account','agenda'));
+    }
+
     public function director(): View
     {
         $summary = DB::table('pendaftar')->selectRaw("
