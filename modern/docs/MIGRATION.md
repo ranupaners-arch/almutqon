@@ -7,8 +7,8 @@ by this ledger. Verif is a separate migration stream.
 | Stage | Current state | Exit criteria |
 |---|---|---|
 | Foundation / catalog | Committed | Composer resolution, health and PostgreSQL catalog test pass |
-| CI | Test runner prepared | GitHub Actions green on disposable PG16 |
-| Identity | Pending | Existing ID, sequence, rollback, concurrency tests pass |
+| CI | First pilot run passed (52768565676) | GitHub Actions green on disposable PG16 |
+| Identity | Adapter implemented, CI pending | Existing ID, sequence, rollback, concurrency tests pass |
 | Auth / roles | Pending | Guest, inactive, wrong-role and ownership denial tests |
 | Enrollment / finance | Pending | Legacy price, discount, invoice and payment parity |
 | Integration | Pending | Verif API contract, retry, revoke, notifications and PDF parity |
@@ -62,3 +62,7 @@ Keep separate database and app. Preserve /api/v1/dokumen.php and
 code_6digit alias, verification URLs, HMAC-protected PDF downloads,
 document lifecycle, audit logs and staff sync. Run both repositories'
 contract suites before cutover. No live API calls during tests.
+
+## Identity transition
+
+The Laravel IdentityService calls the existing config/identity.php with the same PostgreSQL PDO connection inside a Laravel-owned transaction. This avoids two generators issuing divergent IDs. Allocation is internal only and must be persisted in the same transaction by the caller; existing unique constraints remain authoritative. Retry a member-ID collision at the transaction boundary. Feature tests verify formats, member immutability and rollback on a disposable test database. The legacy concurrency suite remains part of CI. A standalone generator rewrite, registration and staff creation are not migrated yet.
