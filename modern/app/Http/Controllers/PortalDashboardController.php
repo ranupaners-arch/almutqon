@@ -67,6 +67,35 @@ final class PortalDashboardController
         return view('portal.agenda', compact('account', 'agenda'));
     }
 
+    public function adminAgenda(Request $request): View|\\Illuminate\\Http\\RedirectResponse
+    {
+        $account=$request->user();
+        if($request->isMethod('post')){
+            if($request->has('tambah_agenda')){
+                $data=$request->validate([
+                    'judul'=>['required','string','max:255'],'deskripsi'=>['nullable','string','max:5000'],
+                    'tanggal'=>['required','date_format:Y-m-d'],'jam_mulai'=>['nullable','date_format:H:i'],
+                    'jam_selesai'=>['nullable','date_format:H:i'],'lokasi'=>['nullable','string','max:255'],
+                    'cakupan'=>['required',\\Illuminate\\Validation\\Rule::in(['global','offline','online','dauroh'])],
+                ]);
+                DB::table('agenda')->insert(['judul'=>trim($data['judul']),'deskripsi'=>trim($data['deskripsi']??'')?:null,
+                    'tanggal'=>$data['tanggal'],'jam_mulai'=>$data['jam_mulai']??null,'jam_selesai'=>$data['jam_selesai']??null,
+                    'lokasi'=>trim($data['lokasi']??''),'cakupan'=>$data['cakupan']]);
+                return redirect()->route('portal.admin.agenda')->with('success','Agenda berhasil ditambahkan.');
+            }
+            if($request->has('hapus_agenda')){
+                $data=$request->validate(['hapus_agenda'=>['required','integer','min:1']]);
+                $deleted=DB::table('agenda')->where('id',$data['hapus_agenda'])->delete();
+                return redirect()->route('portal.admin.agenda')->with('success',$deleted?'Agenda dihapus.':'Agenda tidak ditemukan.');
+            }
+            abort(400);
+        }
+        $agenda=DB::table('agenda')->orderBy('tanggal')->orderBy('jam_mulai')->orderBy('id')
+            ->get(['id','judul','deskripsi','tanggal','jam_mulai','jam_selesai','lokasi','cakupan']);
+        $upcoming=$agenda->filter(fn($row)=>(string)$row->tanggal>=date('Y-m-d'))->count();
+        return view('portal.admin-agenda',compact('account','agenda','upcoming'));
+    }
+
     public function teacher(Request $request): View
     {
         $account=$request->user();
