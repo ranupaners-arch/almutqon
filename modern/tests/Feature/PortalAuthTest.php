@@ -3,6 +3,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Domain\Identity\GoogleOAuthIdentity;
+use App\Domain\Identity\SocialiteGoogleOAuthProvider;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\GoogleProvider;
 use App\Domain\Identity\GoogleOAuthProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -264,6 +267,21 @@ final class PortalAuthTest extends TestCase
         $this->assertTrue(password_verify($input['password'], $user->fresh()->password));
         $this->post('/auth/reset-password.php', $input)->assertSessionHasErrors('token');
     }
+    public function test_socialite_google_driver_initializes_offline_with_fake_config(): void
+    {
+        config(['services.google'=>[
+            'client_id'=>'synthetic-client-id',
+            'client_secret'=>'synthetic-client-secret',
+            'redirect'=>'http://almutqon.test/auth/google/callback',
+        ]]);
+        $driver=Socialite::driver('google');
+        $this->assertInstanceOf(GoogleProvider::class,$driver);
+        $response=(new SocialiteGoogleOAuthProvider())->redirect();
+        $target=$response->getTargetUrl();
+        $this->assertSame('accounts.google.com',parse_url($target,PHP_URL_HOST));
+        $this->assertNotEmpty(session()->get('state'));
+    }
+
     private function fakeGoogleProvider(GoogleOAuthIdentity $identity): void
     {
         $this->app->instance(GoogleOAuthProvider::class, new class($identity) implements GoogleOAuthProvider {

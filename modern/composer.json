@@ -7,6 +7,7 @@
     "ext-pdo": "*",
     "ext-pdo_pgsql": "*",
     "laravel/framework": "^13.0",
+    "laravel/socialite": "^5.33",
     "livewire/livewire": "^4.0"
   },
   "require-dev": {
