@@ -67,7 +67,7 @@ final class PortalDashboardController
         return view('portal.agenda', compact('account', 'agenda'));
     }
 
-    public function adminAgenda(Request $request): View|\\Illuminate\\Http\\RedirectResponse
+    public function adminAgenda(Request $request): View|\Illuminate\Http\RedirectResponse
     {
         $account=$request->user();
         if($request->isMethod('post')){
@@ -76,7 +76,7 @@ final class PortalDashboardController
                     'judul'=>['required','string','max:255'],'deskripsi'=>['nullable','string','max:5000'],
                     'tanggal'=>['required','date_format:Y-m-d'],'jam_mulai'=>['nullable','date_format:H:i'],
                     'jam_selesai'=>['nullable','date_format:H:i'],'lokasi'=>['nullable','string','max:255'],
-                    'cakupan'=>['required',\\Illuminate\\Validation\\Rule::in(['global','offline','online','dauroh'])],
+                    'cakupan'=>['required',\Illuminate\Validation\Rule::in(['global','offline','online','dauroh'])],
                 ]);
                 DB::table('agenda')->insert(['judul'=>trim($data['judul']),'deskripsi'=>trim($data['deskripsi']??'')?:null,
                     'tanggal'=>$data['tanggal'],'jam_mulai'=>$data['jam_mulai']??null,'jam_selesai'=>$data['jam_selesai']??null,
