@@ -10,9 +10,9 @@ by this ledger. Verif is a separate migration stream.
 | CI | First pilot run passed (52768565676) | GitHub Actions green on disposable PG16 |
 | Identity | Adapter passed CI (52769470232) | Existing ID, sequence, rollback, concurrency tests pass |
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
-| Enrollment / finance | Enrollment CI passed; internal payment service committed, CI pending | Legacy price, discount, invoice and payment parity |
+| Enrollment / finance | Enrollment CI passed; internal payment service passed CI (52771626446) | Legacy price, discount, invoice and payment parity |
 | Integration | Pending | Verif API contract, retry, revoke, notifications and PDF parity |
-| Portal | Read-only student and teacher home implemented; CI pending | Feature parity, mobile UI, accessibility, authorization tests |
+| Portal | Read-only student and teacher home passed CI (52771626446) | Feature parity, mobile UI, accessibility, authorization tests |
 | Verif | Pending | Separate branch and contract tests, old URLs/token/PDF preserved |
 | Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
 
@@ -78,3 +78,7 @@ Pricing uses active database rows, preserves normal per-session and dauroh per-p
 ## Payment and dashboard pilot
 
 Internal payment service checks active admin, preserves amount and invoice on repeated confirmation, and atomically inserts an existing Verif outbox job. No public payment write route. Re-payment of a previously verified cancelled invoice is intentionally blocked until remote restore/reconciliation is implemented. Existing worker is not yet validated for concurrent confirm/cancel, partial upload, notifications or remote outages. Legacy and modern payment writers must not run concurrently. Read-only Blade dashboards now query real paid-enrollment materials, attendance, agenda, assignments and teacher organization-wide statistics. Downloads, writes, admin and director functions still need migration. No production cutover.
+
+## Verif receipt reliability
+
+A create response must contain a valid token/code/URL and active status. PDF replacement failures remain failed and queued even when a remote token already exists. Retry workers skip only synced documents. A regression test uses a fake transport, no network. Existing synced documents that lack PDFs need a separate reconciliation audit; concurrent confirm/cancel and remote recovery are not yet production-certified.

@@ -58,8 +58,9 @@ function verif_tanda_status(PDO $pdo, int $pendaftarId, string $status, string $
 //   3) replace_pdf: unggah PDF ber-QR (fallback: unggah $pdfBytes apa adanya)
 // Semua langkah pasca-create best-effort: kegagalan unggah tak membatalkan pendaftaran.
 // Return: ['ok'=>bool, 'skipped'=>bool, 'code'=>string, 'url'=>string, 'error'=>string]
-function verif_register_doc(PDO $pdo, int $pendaftarId, array $row, string $adminNama, string $pdfBytes): array
+function verif_register_doc(PDO $pdo, int $pendaftarId, array $row, string $adminNama, string $pdfBytes, ?callable $api = null): array
 {
+    $api ??= 'verif_api';
     $noInvoice = (string) ($row['no_invoice'] ?? '');
     if ($noInvoice === '') {
         return ['ok' => false, 'skipped' => true, 'code' => '', 'url' => '', 'error' => 'tanpa invoice'];
@@ -82,7 +83,7 @@ function verif_register_doc(PDO $pdo, int $pendaftarId, array $row, string $admi
     ];
 
     // 1) Buat dokumen TANPA pdf — URL verifikasi baru diketahui setelah create.
-    $res = verif_api('create', $fields);
+    $res = $api('create', $fields);
 
     if (!$res['ok']) {
         if (!$res['skipped']) {
@@ -94,9 +95,18 @@ function verif_register_doc(PDO $pdo, int $pendaftarId, array $row, string $admi
     $data = is_array($res['data']) ? $res['data'] : [];
     $verifUrl = (string) ($data['verify_url'] ?? '');
     $verifCode = (string) ($data['code_6digit'] ?? '');
+    $token = (string) ($data['token'] ?? '');
+    if (!preg_match('/^[a-f0-9]{64}$/i', $token) || !preg_match('/^[A-Z0-9]{6}$/i', $verifCode)
+        || !filter_var($verifUrl, FILTER_VALIDATE_URL)
+        || !in_array(parse_url($verifUrl, PHP_URL_SCHEME), ['https', 'http'], true)
+        || ($data['status'] ?? '') !== 'active') {
+        $error = 'Respons create tidak lengkap atau dokumen tidak aktif';
+        verif_tanda_status($pdo, $pendaftarId, 'failed', $error);
+        VerifOutbox::enqueue($pdo, 'doc_register', $pendaftarId);
+        return ['ok' => false, 'skipped' => false, 'code' => '', 'url' => '', 'error' => $error];
+    }
     $stmt = $pdo->prepare('UPDATE pendaftar SET verif_token = ?, verif_code = ?, verif_url = ? WHERE id = ?');
     $stmt->execute([(string) ($data['token'] ?? ''), $verifCode, $verifUrl, $pendaftarId]);
-    verif_tanda_status($pdo, $pendaftarId, 'synced');
 
     // 2) + 3) Generate PDF ber-QR lalu unggah (best-effort; fallback $pdfBytes apa adanya).
     $upload = $pdfBytes;
@@ -110,24 +120,33 @@ function verif_register_doc(PDO $pdo, int $pendaftarId, array $row, string $admi
             $upload = $pdfBytes;
         }
     }
-    verif_replace_pdf((string) ($data['token'] ?? ''), $upload);
+    $replaced = verif_replace_pdf($token, $upload, $api);
+    if (!$replaced['ok']) {
+        verif_tanda_status($pdo, $pendaftarId, 'failed', $replaced['error']);
+        VerifOutbox::enqueue($pdo, 'doc_register', $pendaftarId);
+        return ['ok' => false, 'skipped' => false, 'code' => '', 'url' => '', 'error' => $replaced['error']];
+    }
+    verif_tanda_status($pdo, $pendaftarId, 'synced');
 
     return ['ok' => true, 'skipped' => false, 'code' => $verifCode, 'url' => $verifUrl, 'error' => ''];
 }
 
 // Ganti PDF dokumen di verif.almutqon via aksi replace_pdf (best-effort).
 // Return: ['ok'=>bool, 'error'=>string]
-function verif_replace_pdf(string $token, string $pdfBytes): array
+function verif_replace_pdf(string $token, string $pdfBytes, ?callable $api = null): array
 {
+    $api ??= 'verif_api';
     $tmp = tempnam(sys_get_temp_dir(), 'amqstruk');
+    if ($tmp === false) return ['ok' => false, 'error' => 'gagal menyiapkan PDF'];
     $tmpPdf = $tmp . '.pdf';
     if (!@rename($tmp, $tmpPdf) || file_put_contents($tmpPdf, $pdfBytes) === false) {
         @unlink($tmp);
+        @unlink($tmpPdf);
         error_log('[verif-api] gagal menyiapkan PDF sementara');
         return ['ok' => false, 'error' => 'gagal menyiapkan PDF'];
     }
     try {
-        $res = verif_api('replace_pdf', ['token' => $token], $tmpPdf);
+        $res = $api('replace_pdf', ['token' => $token], $tmpPdf);
     } finally {
         @unlink($tmpPdf);
     }

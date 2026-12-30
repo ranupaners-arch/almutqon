@@ -73,7 +73,7 @@ final class VerifOutbox
             if (!$row || $row['status_pembayaran'] !== 'lunas' || ($row['no_invoice'] ?? '') === '') {
                 return ['cancelled', ''];
             }
-            if (!empty($row['verif_token'])) {
+            if (!empty($row['verif_token']) && ($row['verif_status'] ?? '') === 'synced') {
                 return ['done', ''];
             }
             $admin = 'Admin Almutqon';
