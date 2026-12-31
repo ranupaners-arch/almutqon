@@ -109,17 +109,17 @@
             <!-- ACCOUNT DROPDOWN (tampil saat sudah login) -->
             @auth<div class="nav-account" id="navAccount">
                 <button class="nav-account__trigger" id="navAccountBtn" aria-haspopup="true" aria-expanded="false">
-                    <span class="nav-account__avatar" id="navAvatar">A</span>
+                    <span class="nav-account__avatar" id="navAvatar">{{ mb_strtoupper(mb_substr((string) (auth()->user()->nama ?? auth()->user()->name ?? 'A'), 0, 1)) }}</span>
                     <span class="nav-account__name" id="navName">{{ auth()->user()->name }}</span>
                     <span class="material-symbols-rounded nav-account__caret">expand_more</span>
                 </button>
                 <div class="nav-account__menu" id="navAccountMenu" aria-hidden="true">
                     <div class="nav-account__head">
-                        <span class="nav-account__avatar nav-account__avatar--lg" id="navAvatarLg">A</span>
+                        <span class="nav-account__avatar nav-account__avatar--lg" id="navAvatarLg">{{ mb_strtoupper(mb_substr((string) (auth()->user()->nama ?? auth()->user()->name ?? 'A'), 0, 1)) }}</span>
                         <div class="nav-account__email" id="navEmail">{{ auth()->user()->email }}</div>
                     </div>
                     <a class="nav-account__item" href="{{ route('portal.profile') }}"><span class="material-symbols-rounded">person</span>Profil Saya</a>
-                    <a class="nav-account__item" href="{{ route('portal.enrollments') }}"><span class="material-symbols-rounded">receipt_long</span>Pendaftaran Saya</a>
+                    <a class="nav-account__item" href="{{ config('portal.finance_pilot') ? route('portal.enrollments') : route('portal.student') . '#pendaftaran' }}"><span class="material-symbols-rounded">receipt_long</span>Pendaftaran Saya</a>
                     <a class="nav-account__item" href="{{ route('portal.student') }}"><span class="material-symbols-rounded">menu_book</span>Mulai Belajar</a>
                     <a class="nav-account__item" href="{{ route('portal.profile') }}"><span class="material-symbols-rounded">key</span>Ganti Password</a>
                     <a class="nav-account__item" href="{{ route('portal.profile') }}"><span class="material-symbols-rounded">settings</span>Pengaturan</a>
@@ -154,13 +154,13 @@
     </ul>
     @auth<div class="mobile-menu__account" id="mobileAccount">
         <div class="mobile-menu__account-row">
-            <span class="nav-account__avatar" id="mobileAvatar">A</span>
+            <span class="nav-account__avatar" id="mobileAvatar">{{ mb_strtoupper(mb_substr((string) (auth()->user()->nama ?? auth()->user()->name ?? 'A'), 0, 1)) }}</span>
             <div class="mobile-menu__account-meta">
                 <div class="mobile-menu__account-name" id="mobileAccountName">{{ auth()->user()->name }}</div>
                 <div class="mobile-menu__account-email" id="mobileAccountEmail">{{ auth()->user()->email }}</div>
             </div>
         </div>
-        <a class="btn btn-outline btn-block" href="{{ route('portal.enrollments') }}" style="text-decoration: none; margin-bottom: 10px; text-align: center;">Pendaftaran Saya</a>
+        <a class="btn btn-outline btn-block" href="{{ config('portal.finance_pilot') ? route('portal.enrollments') : route('portal.student') . '#pendaftaran' }}" style="text-decoration: none; margin-bottom: 10px; text-align: center;">Pendaftaran Saya</a>
         <a class="btn btn-outline btn-block" href="{{ route('portal.student') }}" style="text-decoration: none; margin-bottom: 10px; text-align: center;">Mulai Belajar</a>
         <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-outline btn-block" id="mobileLogoutBtn" type="submit">Keluar</button></form>
     </div>@endauth

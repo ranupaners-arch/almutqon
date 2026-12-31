@@ -1,9 +1,10 @@
-@extends('layouts.portal')
+@extends('account-portal')
+@section('account-active', 'kalender')
 @section('title','Kalender Agenda')
 @section('content')
 <p><a href="{{ route('portal.student') }}">Kembali ke dashboard peserta</a></p>
-<section class="panel">
-    <h2>Agenda terdekat</h2>
+<section class="admin__card">
+    <div class="admin__card-title">Agenda terdekat</div>
     @forelse($upcoming as $row)
         <article style="padding:12px 0;border-bottom:1px solid var(--line)">
             <strong>{{ \Illuminate\Support\Carbon::parse($row->tanggal)->format('d M Y') }}</strong>
@@ -18,14 +19,14 @@
         <p>Belum ada agenda mendatang.</p>
     @endforelse
 </section>
-<section class="panel" aria-labelledby="calendar-title">
-    <h2 id="calendar-title">Kalender agenda</h2>
+<section class="admin__card" aria-labelledby="calendar-title">
+    <div class="admin__card-title" id="calendar-title">Kalender agenda</div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0">
-        <button type="button" id="kalPrev" aria-label="Bulan sebelumnya">‹</button>
+        <button type="button" class="admin__btn admin__btn--outline admin__btn--sm" id="kalPrev" aria-label="Bulan sebelumnya">‹</button>
         <strong id="kalJudul" aria-live="polite"></strong>
-        <button type="button" id="kalNext" aria-label="Bulan berikutnya">›</button>
+        <button type="button" class="admin__btn admin__btn--outline admin__btn--sm" id="kalNext" aria-label="Bulan berikutnya">›</button>
     </div>
-    <div class="table"><table id="kalGrid" aria-label="Kalender agenda bulanan">
+    <div class="admin__table-wrap"><table class="admin__table" id="kalGrid" aria-label="Kalender agenda bulanan">
         <thead><tr><th scope="col">Min</th><th scope="col">Sen</th><th scope="col">Sel</th><th scope="col">Rab</th><th scope="col">Kam</th><th scope="col">Jum</th><th scope="col">Sab</th></tr></thead>
         <tbody id="kalBody"></tbody>
     </table></div>
@@ -85,4 +86,44 @@
     render();
 })();
 </script>
+
+<style>
+/* calendar-mobile-fit: batasi aturan hanya pada kalender agenda */
+@media (max-width: 480px) {
+  #kalGrid { width: 100%; min-width: 0; table-layout: fixed; }
+  #kalGrid th, #kalGrid td { min-width: 0 !important; padding: 3px 1px !important; text-align: center; }
+}
+</style>
+
+
+<style>
+/* calendar-button-style */
+#kalGrid button {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1;
+    padding: 4px 0;
+    cursor: pointer;
+}
+#kalGrid button[aria-current="date"] {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #166534;
+    color: #fff;
+}
+#kalGrid button:focus-visible {
+    outline: 2px solid #166534;
+    outline-offset: 2px;
+}
+</style>
+
 @endsection

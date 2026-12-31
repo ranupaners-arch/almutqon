@@ -215,7 +215,7 @@ final class PortalAuthTest extends TestCase
         $root=sys_get_temp_dir().'/almutqon-avatar-'.bin2hex(random_bytes(8));
         config(['portal.avatar_root'=>$root]);
         try{
-            $this->actingAs($user)->get('/portal/profil')->assertOk()->assertSee('Email akun');
+            $this->actingAs($user)->get('/portal/profil')->assertOk()->assertSee('Email Akun')->assertSee('Profil Saya')->assertSee('password_saat_ini');
             $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nm4sAAAAASUVORK5CYII=');
             $this->post('/portal/profil',['name'=>'Updated Pilot','avatar'=>UploadedFile::fake()->createWithContent('avatar.png',$png)])
                 ->assertRedirect()->assertSessionHas('success');

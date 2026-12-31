@@ -40,8 +40,10 @@ final class AcademicFilesController
     {
         $account=$request->user();
         $paid=$access->paid($account)->orderByDesc('id')->get(['id','enrollment_id','program','metode']);
-        $teachers=User::query()->whereIn('peran',User::STAFF_ROLES)->where('aktif',1)->orderBy('name')->get(['id','name','staff_id']);
-        return view('portal.upload',compact('account','paid','teachers'));
+        $teachers=User::query()->whereIn('peran',User::STAFF_ROLES)->where('aktif',1)->orderBy('name')->get(['id','name','staff_id','id_pengajar']);
+        $totalTugas=DB::table('jurnal_peserta')->where('user_email',$account->email)
+            ->where('hapus_user',0)->whereIn('pendaftar_id',$paid->pluck('id'))->count();
+        return view('portal.upload',compact('account','paid','teachers','totalTugas'));
     }
 
     public function upload(Request $request,EnrollmentAccess $access,PrivateFiles $files)
