@@ -5,7 +5,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 final class PublicContentController
@@ -30,7 +30,9 @@ final class PublicContentController
     public function legacyArticle(Request $request): View { return $this->article(max(1,$request->integer('id',1))); }
     public function adminArticles(Request $request): View { return view('portal.admin-articles',['articles'=>DB::table('articles')->orderByDesc('id')->paginate(20),'account'=>$request->user()]); }
     public function storeArticle(Request $request): RedirectResponse {
-        $data=$request->validate(['judul'=>['required','string','max:255',Rule::unique('articles','judul')],'author'=>['required','string','max:120'],'kategori'=>['required','string','max:100'],'konten'=>['required','string','max:100000'],'gambar'=>['nullable','image','mimes:jpg,jpeg,png,webp','max:2048']]);
+        $validator=Validator::make($request->all(),['judul'=>['required','string','max:255'],'author'=>['required','string','max:120'],'kategori'=>['required','string','max:100'],'konten'=>['required','string','max:100000'],'gambar'=>['nullable','image','mimes:jpg,jpeg,png,webp','max:2048']]);
+        $validator->after(function($validator) use($request):void { $title=trim((string)$request->input('judul','')); if($title!==''&&DB::table('articles')->whereRaw('LOWER(judul)=LOWER(?)',[$title])->exists()) $validator->errors()->add('judul','Artikel dengan judul ini sudah ada.'); });
+        $data=$validator->validate();
         $image=''; if($request->hasFile('gambar')) $image='storage/'.$request->file('gambar')->store('articles','public');
         DB::table('articles')->insert(['judul'=>trim($data['judul']),'author'=>trim($data['author']),'kategori'=>trim($data['kategori']),'gambar'=>$image,'konten'=>$this->sanitize((string)$data['konten']),'tanggal'=>now(),'created_at'=>now()]);
         return redirect()->route('portal.admin.articles')->with('status','Artikel berhasil diterbitkan.');
