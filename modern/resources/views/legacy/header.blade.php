@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="{{ auth()->check() && in_array(auth()->user()->theme, ['light','dark','system'], true) ? auth()->user()->theme : 'light' }}">
 <head>
     <script src="{{ asset('js/theme-preference.js') }}"></script>
     <meta charset="UTF-8">
@@ -121,8 +121,8 @@
                     <a class="nav-account__item" href="{{ route('portal.profile') }}"><span class="material-symbols-rounded">person</span>Profil Saya</a>
                     <a class="nav-account__item" href="{{ config('portal.finance_pilot') ? route('portal.enrollments') : route('portal.student') . '#pendaftaran' }}"><span class="material-symbols-rounded">receipt_long</span>Pendaftaran Saya</a>
                     <a class="nav-account__item" href="{{ route('portal.student') }}"><span class="material-symbols-rounded">menu_book</span>Mulai Belajar</a>
-                    <a class="nav-account__item" href="{{ route('portal.profile') }}"><span class="material-symbols-rounded">key</span>Ganti Password</a>
-                    <a class="nav-account__item" href="{{ route('portal.profile') }}"><span class="material-symbols-rounded">settings</span>Pengaturan</a>
+                    <a class="nav-account__item" href="{{ route('portal.password') }}"><span class="material-symbols-rounded">key</span>Ganti Password</a>
+                    <a class="nav-account__item" href="{{ route('portal.settings') }}"><span class="material-symbols-rounded">settings</span>Pengaturan</a>
                     <hr class="nav-account__sep">
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="nav-account__item nav-account__item--danger" id="navLogoutBtn" type="submit"><span class="material-symbols-rounded">logout</span>Keluar</button></form>
                 </div>
@@ -162,6 +162,9 @@
         </div>
         <a class="btn btn-outline btn-block" href="{{ config('portal.finance_pilot') ? route('portal.enrollments') : route('portal.student') . '#pendaftaran' }}" style="text-decoration: none; margin-bottom: 10px; text-align: center;">Pendaftaran Saya</a>
         <a class="btn btn-outline btn-block" href="{{ route('portal.student') }}" style="text-decoration: none; margin-bottom: 10px; text-align: center;">Mulai Belajar</a>
+        @foreach(['profile' => 'Profil Saya', 'password' => 'Ganti Password', 'settings' => 'Pengaturan'] as $page => $label)
+            <a class="btn btn-outline btn-block" href="{{ route('portal.'.$page) }}" style="margin-bottom:10px">{{ $label }}</a>
+        @endforeach
         <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-outline btn-block" id="mobileLogoutBtn" type="submit">Keluar</button></form>
     </div>@endauth
     @guest<button class="btn btn-primary btn-block" id="mobileLoginBtn">Daftar/Masuk</button>@endguest

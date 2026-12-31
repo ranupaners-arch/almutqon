@@ -57,6 +57,8 @@ $staffId = $staff->staff_id ?? $staff->id_pengajar ?? '—';
             <a href="{{ route('portal.profile') }}" class="admin__nav-link {{ request()->routeIs('portal.profile') ? 'active' : '' }}">
                 <span class="material-symbols-rounded" aria-hidden="true">person</span>Profil Saya
             </a>
+            <a href="{{ route('portal.password') }}" class="admin__nav-link"><span class="material-symbols-rounded">key</span>Ganti Password</a>
+            <a href="{{ route('portal.settings') }}" class="admin__nav-link"><span class="material-symbols-rounded">settings</span>Pengaturan</a>
             <a href="{{ route('home') }}" class="admin__nav-link">
                 <span class="material-symbols-rounded" aria-hidden="true">language</span>Lihat Situs
             </a>

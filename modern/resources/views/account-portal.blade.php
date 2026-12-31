@@ -61,6 +61,9 @@
                 @if($account->peran === 'direktur')<a href="{{ route('portal.director') }}" class="admin__nav-link"><span class="material-symbols-rounded">admin_panel_settings</span>Area Direktur</a>@endif
                 @if($account->peran === 'admin')<a href="{{ route('portal.admin') }}" class="admin__nav-link"><span class="material-symbols-rounded">admin_panel_settings</span>Area Admin</a>@endif
             @endif
+            <a href="{{ route('portal.profile') }}" class="admin__nav-link {{ request()->routeIs('portal.profile*') ? 'active' : '' }}"><span class="material-symbols-rounded">person</span>Profil, Foto &amp; Email</a>
+            <a href="{{ route('portal.settings') }}" class="admin__nav-link {{ request()->routeIs('portal.settings*') ? 'active' : '' }}"><span class="material-symbols-rounded">settings</span>Pengaturan</a>
+            <a href="{{ route('portal.password') }}" class="admin__nav-link {{ request()->routeIs('portal.password*') ? 'active' : '' }}"><span class="material-symbols-rounded">key</span>Ganti Password</a>
             <a href="{{ route('home') }}" class="admin__nav-link"><span class="material-symbols-rounded">home</span>Kembali ke Beranda</a>
         </nav>
         <div class="admin__footer" style="display:flex;align-items:center;gap:10px;">

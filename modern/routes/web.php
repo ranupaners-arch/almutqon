@@ -62,6 +62,15 @@ Route::get('/auth/google/callback', [GoogleOAuthController::class, 'callback'])-
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', ActiveRole::class])->group(function (): void {
     Route::get('/portal', fn (Request $request) => view('portal.home', ['account' => $request->user()]))->name('portal');
+    Route::get('/pages/akun/profil.php',[AccountProfileController::class,'show']);
+    Route::get('/pages/akun/pengaturan.php',[\App\Http\Controllers\AccountSecurityController::class,'settings']);
+    Route::get('/pages/akun/ganti-password.php',[\App\Http\Controllers\AccountSecurityController::class,'password']);
+    Route::get('/admin/ganti-password.php',[\App\Http\Controllers\AccountSecurityController::class,'password'])->middleware(ActiveRole::class.':admin');
+    Route::get('/pengajar/ganti-password.php',[\App\Http\Controllers\AccountSecurityController::class,'password'])->middleware(ActiveRole::class.':'.implode(',', User::STAFF_ROLES));
+    Route::get('/portal/pengaturan',[\App\Http\Controllers\AccountSecurityController::class,'settings'])->name('portal.settings');
+    Route::post('/portal/pengaturan/tema',[\App\Http\Controllers\AccountSecurityController::class,'updateTheme'])->name('portal.settings.theme');
+    Route::get('/portal/ganti-password',[\App\Http\Controllers\AccountSecurityController::class,'password'])->name('portal.password');
+    Route::post('/portal/ganti-password',[\App\Http\Controllers\AccountSecurityController::class,'password'])->middleware('throttle:6,1')->name('portal.password.update');
     Route::get('/portal/profil',[AccountProfileController::class,'show'])->name('portal.profile');
     Route::post('/portal/profil/google/verifikasi',[GoogleOAuthController::class,'confirmLinkPassword'])->middleware(ActiveRole::class.':user')->middleware('throttle:6,1')->name('portal.google.link.confirm');
     Route::post('/portal/profil/google/hubungkan',[GoogleOAuthController::class,'startLink'])->middleware(ActiveRole::class.':user')->middleware('throttle:6,1')->name('portal.google.link.start');
