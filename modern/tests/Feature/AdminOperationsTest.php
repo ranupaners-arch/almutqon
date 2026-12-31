@@ -23,7 +23,7 @@ final class AdminOperationsTest extends TestCase
         $this->assertSame(0,DB::table('materi_kursus')->where('judul','Synthetic material')->count());
     }
     public function test_admin_can_manage_private_material_and_download_any_journal():void{
-        $admin=$this->account('admin');$teacher=$this->account('pengajar');$student=$this->account('user');
+        $admin=$this->account('admin');$teacher=$this->account('pengajar');$otherTeacher=$this->account('pengajar');$student=$this->account('user');
         $root=sys_get_temp_dir().'/almutqon-admin-'.bin2hex(random_bytes(8));$legacy=$root.'-legacy';
         mkdir($root.'/jurnal',0700,true);mkdir($root.'/materi',0700,true);mkdir($legacy,0700,true);
         config(['portal.storage_root'=>$root,'portal.legacy_assets_root'=>$legacy,'portal.admin_academic_writes'=>true]);
@@ -33,7 +33,8 @@ final class AdminOperationsTest extends TestCase
             $journal=DB::table('jurnal_peserta')->insertGetId(['user_email'=>$student->email,'pendaftar_id'=>$enrollment,'pengajar_id'=>$teacher->id,'judul_jurnal'=>'Synthetic assignment','path_file'=>'storage/jurnal/synthetic.pdf']);
             $this->actingAs($admin)->get('/portal/admin/jurnal')->assertOk()->assertSee('Synthetic assignment')->assertSee('Unduh tugas');
             $this->get('/portal/tugas/'.$journal.'/unduh')->assertOk()->assertDownload('Synthetic assignment.pdf');
-            $this->actingAs($teacher)->get('/portal/tugas/'.$journal.'/unduh')->assertNotFound();
+            $this->actingAs($teacher)->get('/portal/tugas/'.$journal.'/unduh')->assertOk()->assertDownload('Synthetic assignment.pdf');
+            $this->actingAs($otherTeacher)->get('/portal/tugas/'.$journal.'/unduh')->assertNotFound();
             $this->actingAs($admin)->post('/portal/admin/jurnal/materi',['judul'=>'Synthetic material','program'=>'online','file_materi'=>UploadedFile::fake()->create('modul.pdf',10,'application/pdf')])->assertRedirect(route('portal.admin.journals'));
             $material=DB::table('materi_kursus')->where('judul','Synthetic material')->first();$this->assertNotNull($material);
             $full=$root.'/materi/'.basename($material->path_file);$this->assertFileExists($full);
