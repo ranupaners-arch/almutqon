@@ -25,10 +25,12 @@ final class AcademicFilesController
     public function journal(Request $request,int $id,EnrollmentAccess $access,PrivateFiles $files)
     {
         $user=$request->user();
-        $query=$user->peran==='user'
-            ? DB::table('jurnal_peserta')->where('user_email',$user->email)
-                ->where('hapus_user',0)->whereIn('pendaftar_id',$access->paid($user)->select('id'))
-            : $access->assignedTasks($user)->where('hapus_pengajar',0);
+        $query=$user->peran==='admin'
+            ? DB::table('jurnal_peserta')
+            : ($user->peran==='user'
+                ? DB::table('jurnal_peserta')->where('user_email',$user->email)
+                    ->where('hapus_user',0)->whereIn('pendaftar_id',$access->paid($user)->select('id'))
+                : $access->assignedTasks($user)->where('hapus_pengajar',0));
         $row=$query->find($id);
         abort_unless($row,404);
         return $this->download($files,'jurnal',$row->path_file,$row->judul_jurnal);

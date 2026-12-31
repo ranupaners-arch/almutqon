@@ -156,3 +156,7 @@ The shared portal domain is undecided. Multiple roles, Smart Card NFC/QR attenda
 
 ## Student calendar pilot
 The authenticated participant calendar lists upcoming agenda rows for global scope and each paid program, including legacy email-owned enrollments only when `user_id IS NULL`. The month grid and navigation are covered by CI role tests; device layout and date/time display remain staging-only.
+
+
+## Admin journals and exports
+The admin journal page preserves task review visibility, download access and material management. Material mutation and CSV export are separately gated off by default. CSV exports include accepted donations or paid enrollments using the legacy spreadsheet format. Tests use only synthetic records and private temporary files. Staff account management and Verif synchronization remain pending.

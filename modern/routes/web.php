@@ -6,6 +6,8 @@ use App\Http\Controllers\GoogleOAuthController;
 use App\Domain\Identity\GoogleOAuthProvider;
 use App\Domain\Identity\SocialiteGoogleOAuthProvider;
 use App\Http\Controllers\FinancePortalController;
+use App\Http\Controllers\AdminAcademicController;
+use App\Http\Controllers\AdminExportController;
 use App\Http\Controllers\AcademicFilesController;
 use App\Http\Controllers\TeacherWorkController;
 use App\Http\Controllers\PortalDashboardController;
@@ -81,6 +83,11 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
         Route::post('/portal/peserta/daftar',[FinancePortalController::class,'store'])->name('portal.enroll.store');
     });
     Route::middleware(ActiveRole::class.':admin')->group(function():void {
+        Route::get('/portal/admin/jurnal',[AdminAcademicController::class,'index'])->name('portal.admin.journals');
+        Route::post('/portal/admin/jurnal/materi',[AdminAcademicController::class,'storeMaterial'])->middleware('throttle:6,1')->name('portal.admin.journals.materials.store');
+        Route::delete('/portal/admin/jurnal/materi/{id}',[AdminAcademicController::class,'deleteMaterial'])->whereNumber('id')->name('portal.admin.journals.materials.delete');
+        Route::get('/portal/admin/ekspor/donasi.csv',[AdminExportController::class,'donations'])->name('portal.admin.export.donations');
+        Route::get('/portal/admin/ekspor/pembayaran.csv',[AdminExportController::class,'payments'])->name('portal.admin.export.payments');
         Route::get('/portal/admin/agenda',[PortalDashboardController::class,'adminAgenda'])->name('portal.admin.agenda');
         Route::get('/portal/admin/pendaftar',[ManualFinanceController::class,'adminEnrollments'])->name('portal.admin.enrollments');
         Route::post('/portal/admin/pendaftar/{id}/dihubungi',[ManualFinanceController::class,'markContacted'])->whereNumber('id')->name('portal.admin.enrollments.contact');
