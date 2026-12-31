@@ -80,7 +80,7 @@ final class GoogleOAuthController
     private function attachIdentity(int $userId,string $confirmedEmail,GoogleOAuthIdentity $identity):void
     {
         $subject=trim($identity->subject);$email=strtolower(trim($identity->email));
-        if($subject===''||strlen($subject)>255||!$identity->emailVerified||!filter_var($email,FILTER_VALIDATE_EMAIL)||!hash_equals($confirmedEmail,$email))
+        if($subject===''||strlen($subject)>150||!$identity->emailVerified||!filter_var($email,FILTER_VALIDATE_EMAIL)||!hash_equals($confirmedEmail,$email))
             throw ValidationException::withMessages(['identity'=>'Google harus mengembalikan email akun yang sama dan terverifikasi.']);
         DB::transaction(function()use($userId,$subject,$confirmedEmail):void{
             $account=User::query()->whereKey($userId)->lockForUpdate()->first();
