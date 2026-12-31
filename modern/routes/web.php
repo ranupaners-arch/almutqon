@@ -1,6 +1,7 @@
 <?php
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PublicContentController;
+use App\Http\Controllers\ManualFinanceController;
 use App\Http\Controllers\GoogleOAuthController;
 use App\Domain\Identity\GoogleOAuthProvider;
 use App\Domain\Identity\SocialiteGoogleOAuthProvider;
@@ -25,6 +26,9 @@ Route::get('/artikel',[PublicContentController::class,'articles'])->name('articl
 Route::get('/pages/artikel/index.php',[PublicContentController::class,'articles'])->name('legacy.articles.index');
 Route::get('/artikel/{id}',[PublicContentController::class,'article'])->whereNumber('id')->name('articles.show');
 Route::get('/pages/artikel/detail.php',[PublicContentController::class,'legacyArticle'])->name('legacy.articles.show');
+Route::get('/donasi',[ManualFinanceController::class,'donationForm'])->name('donations.create');
+Route::post('/donasi',[ManualFinanceController::class,'storeDonation'])->middleware('throttle:8,1')->name('donations.store');
+Route::get('/donasi/instruksi',[ManualFinanceController::class,'donationInstructions'])->name('donations.instructions');
 Route::get('/login', fn () => view('auth.login'))->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1');
 Route::middleware('guest')->group(function (): void {
@@ -54,6 +58,9 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
     Route::post('/portal/profil/email',[AccountProfileController::class,'updateEmail'])->name('portal.profile.email');
     Route::get('/portal/peserta/kalender', [PortalDashboardController::class, 'studentCalendar'])
         ->middleware(ActiveRole::class.':user')->name('portal.student.calendar');
+    Route::get('/portal/peserta/pendaftaran',[ManualFinanceController::class,'myEnrollments'])->middleware(ActiveRole::class.':user')->name('portal.enrollments');
+    Route::get('/portal/peserta/pendaftaran/{reference}',[ManualFinanceController::class,'paymentStatus'])->middleware(ActiveRole::class.':user')->name('portal.enrollment.status');
+    Route::get('/pages/bayar/tunggu.php',[ManualFinanceController::class,'legacyPaymentStatus'])->middleware(ActiveRole::class.':user')->name('legacy.payment.status');
     Route::get('/portal/peserta', [PortalDashboardController::class, 'student'])
         ->middleware(ActiveRole::class.':user')->name('portal.student');
     Route::get('/portal/pengajar', [PortalDashboardController::class, 'teacher'])
@@ -73,6 +80,11 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
     });
     Route::middleware(ActiveRole::class.':admin')->group(function():void {
         Route::get('/portal/admin/agenda',[PortalDashboardController::class,'adminAgenda'])->name('portal.admin.agenda');
+        Route::get('/portal/admin/pendaftar',[ManualFinanceController::class,'adminEnrollments'])->name('portal.admin.enrollments');
+        Route::post('/portal/admin/pendaftar/{id}/dihubungi',[ManualFinanceController::class,'markContacted'])->whereNumber('id')->name('portal.admin.enrollments.contact');
+        Route::get('/portal/admin/donasi',[ManualFinanceController::class,'adminDonations'])->name('portal.admin.donations');
+        Route::post('/portal/admin/donasi/{id}/terima',[ManualFinanceController::class,'acceptDonation'])->whereNumber('id')->name('portal.admin.donations.accept');
+        Route::delete('/portal/admin/donasi/{id}',[ManualFinanceController::class,'deleteDonation'])->whereNumber('id')->name('portal.admin.donations.delete');
         Route::post('/portal/admin/agenda',[PortalDashboardController::class,'adminAgenda']);
         Route::get('/portal/admin/artikel',[PublicContentController::class,'adminArticles'])->name('portal.admin.articles');
         Route::post('/portal/admin/artikel',[PublicContentController::class,'storeArticle'])->name('portal.admin.articles.store');
