@@ -5,6 +5,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Illuminate\Http\Response;
 
 final class ManualFinanceController
 {
@@ -36,7 +37,7 @@ final class ManualFinanceController
   $request->session()->put('donation_instruction',['jumlah'=>(int)$d['jumlah'],'unique'=>$unique,'total'=>(int)$d['jumlah']+(int)$unique,'target'=>$target]);
   return redirect()->route('donations.instructions');
  }
- public function donationInstructions(Request $request):\\Illuminate\\Http\\Response{$this->instructionsEnabled();$instruction=$request->session()->get('donation_instruction');abort_unless(is_array($instruction),404);return response()->view('public.donation-instructions',compact('instruction'))->header('Cache-Control','no-store, private');}
+ public function donationInstructions(Request $request):Response{$this->instructionsEnabled();$instruction=$request->session()->get('donation_instruction');abort_unless(is_array($instruction),404);return response()->view('public.donation-instructions',compact('instruction'))->header('Cache-Control','no-store, private');}
  private function target(string $method,string $channel):?array{
   $c=config('manual_payments');if(!is_array($c)||!($c['enabled']??false))return null;
   if($method==='qris'){$img=(string)($c['qris_image']??'');return $img===''?null:['title'=>'QRIS','lines'=>[],'image'=>$img];}
