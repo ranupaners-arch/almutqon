@@ -145,6 +145,10 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
         ));
     })->middleware(ActiveRole::class.':admin')->name('portal.admin.dashboard');
 
+    Route::get('/admin/program.php', [\App\Http\Controllers\AdminProgramController::class, 'index'])
+        ->middleware(ActiveRole::class.':admin')->name('portal.admin.program');
+    Route::post('/admin/program.php', [\App\Http\Controllers\AdminProgramController::class, 'store'])
+        ->middleware(ActiveRole::class.':admin')->name('portal.admin.program.update');
     Route::get('/portal/admin', [FinancePortalController::class,'admin'])
         ->middleware(ActiveRole::class.':admin')->name('portal.admin');
     Route::get('/portal/struk/{id}',[FinancePortalController::class,'receipt'])->whereNumber('id')->name('portal.receipt');

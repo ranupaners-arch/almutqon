@@ -10,6 +10,7 @@ $adminMenu = [
     ['Data Pengajar', 'portal.admin.staff', 'supervisor_account'],
     ['Data Pendaftar', 'portal.admin.enrollments', 'groups'],
     ['Pembayaran Kursus', 'portal.admin', 'payments'],
+    ['Harga & Diskon', 'portal.admin.program', 'sell'],
     ['Data Donasi', 'portal.admin.donations', 'volunteer_activism'],
     ['Agenda Kegiatan', 'portal.admin.agenda', 'calendar_month'],
     ['Tugas Peserta', 'portal.admin.journals', 'menu_book'],
