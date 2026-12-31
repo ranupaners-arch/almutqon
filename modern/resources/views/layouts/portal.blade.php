@@ -1,12 +1,87 @@
+@php
+$staff = auth()->user();
+$isAdmin = $staff->peran === 'admin';
+$isDirector = $staff->peran === 'direktur';
+$dashboardRoute = $isAdmin ? 'portal.admin.dashboard' : ($isDirector ? 'portal.director' : 'portal.teacher');
+$adminMenu = [
+    ['Dashboard', 'portal.admin.dashboard', 'dashboard'],
+    ['Artikel', 'portal.admin.articles', 'article'],
+    ['Tulis Artikel', 'portal.admin.articles', 'edit_note'],
+    ['Data Pengajar', 'portal.admin.staff', 'supervisor_account'],
+    ['Data Pendaftar', 'portal.admin.enrollments', 'groups'],
+    ['Pembayaran Kursus', 'portal.admin', 'payments'],
+    ['Data Donasi', 'portal.admin.donations', 'volunteer_activism'],
+    ['Agenda Kegiatan', 'portal.admin.agenda', 'calendar_month'],
+    ['Tugas Peserta', 'portal.admin.journals', 'menu_book'],
+];
+$teacherMenu = [
+    ['Dashboard', $dashboardRoute, 'dashboard'],
+    ['Agenda', 'portal.agenda', 'calendar_month'],
+    ['Materi', 'portal.materials', 'folder_open'],
+    ['Tugas Masuk', 'portal.tasks', 'assignment'],
+    ['Absensi', 'portal.attendance', 'fact_check'],
+    ['Rekap Absensi', 'portal.attendance.report', 'bar_chart'],
+    ['Perwalian', 'portal.mentoring', 'group'],
+    ['RPP Materi', 'portal.plans', 'edit_note'],
+];
+if ($isDirector) $teacherMenu[] = ['SDM & Kinerja', 'portal.staff-performance', 'supervisor_account'];
+$menu = $isAdmin ? $adminMenu : $teacherMenu;
+$staffId = $staff->staff_id ?? $staff->id_pengajar ?? '—';
+@endphp
 <!doctype html>
 <html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@yield('title') | MyAlmutqon</title>
-<link rel="stylesheet" href="{{ asset('build/app.css') }}">
-<style>
-:root{color-scheme:light dark;--surface:#fff;--bg:#f5f7f5;--ink:#17251d;--line:#dce4dc;--green:#166534}
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}a{color:var(--green)}header{background:var(--surface);border-bottom:1px solid var(--line);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:26px}h2{font-size:17px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin:12px 0}.stat{font-size:26px;font-weight:700}.table{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:10px;border-bottom:1px solid var(--line)}button{padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}.muted{opacity:.75}
-@media(prefers-color-scheme:dark){:root{--surface:#18231c;--bg:#101812;--ink:#e4eee6;--line:#374b3b;--green:#86c89a}}
-</style></head><body>
-<header><strong>MYALMUTQON</strong><nav><a href="{{ route('portal') }}">Beranda akun</a> · <a href="{{ route('home') }}">Katalog</a> · <a href="{{ route('portal.profile') }}">Profil</a></nav><form method="post" action="{{ route('logout') }}">@csrf<button>Keluar</button></form></header>
-<main><p class="muted">Portal pilot · {{ $account->name }}</p><h1>@yield('title')</h1>@yield('content')</main>
-</body></html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title') — {{ $isAdmin ? 'Admin' : 'Pengajar' }} Almutqon</title>
+    <link rel="icon" type="image/png" href="{{ asset('assets/favicon.png') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+    @stack('styles')
+</head>
+<body>
+<div class="admin">
+    <aside class="admin__sidebar" id="adminSidebar">
+        <a class="admin__brand" href="{{ route($dashboardRoute) }}">
+            <img src="{{ asset('assets/1.png') }}" alt="Logo" class="admin__brand-img">
+            <div><div class="admin__brand-text">AL MUTQON</div>
+                <div class="admin__brand-sub">{{ $isAdmin ? 'DASHBOARD' : 'HUMAN RESOURCE' }}</div>
+            </div>
+        </a>
+        <nav class="admin__nav" aria-label="Navigasi staf">
+            @foreach($menu as [$label, $routeName, $icon])
+                <a href="{{ route($routeName) }}{{ $label === 'Tulis Artikel' ? '#article-form' : '' }}" class="admin__nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
+                    <span class="material-symbols-rounded" aria-hidden="true">{{ $icon }}</span>{{ $label }}
+                </a>
+            @endforeach
+            <a href="{{ route('portal.profile') }}" class="admin__nav-link {{ request()->routeIs('portal.profile') ? 'active' : '' }}">
+                <span class="material-symbols-rounded" aria-hidden="true">person</span>Profil Saya
+            </a>
+            <a href="{{ route('home') }}" class="admin__nav-link">
+                <span class="material-symbols-rounded" aria-hidden="true">language</span>Lihat Situs
+            </a>
+            <div class="admin__nav-sep"></div>
+            <form method="POST" action="{{ route('logout') }}">@csrf
+                <button type="submit" class="admin__nav-link admin__nav-link--danger" style="width:100%;border:0;background:none;text-align:left;font:inherit;cursor:pointer">
+                    <span class="material-symbols-rounded" aria-hidden="true">logout</span>Keluar
+                </button>
+            </form>
+        </nav>
+        <a class="admin__footer" href="{{ route('portal.profile') }}" aria-label="Buka profil akun">
+            <span class="admin__footer-name">{{ $staff->name ?? $staff->nama ?? 'Staf' }}</span>
+            <span class="admin__footer-email">Staff ID: {{ $staffId }} · {{ $staff->peran }}</span>
+        </a>
+    </aside>
+    <div class="admin__overlay" id="adminOverlay"></div>
+    <div class="admin__main">
+        <header class="admin__topbar">
+            <button class="admin__hamburger" id="adminHamburger" type="button" aria-label="Buka menu">
+                <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+            </button>
+            <h1 class="admin__topbar-title">@yield('title')</h1>
+        </header>
+        <main class="admin__content">@yield('content')</main>
+    </div>
+</div>
+<script src="{{ asset('js/account-sidebar.js') }}" defer></script>
+</body>
+</html>

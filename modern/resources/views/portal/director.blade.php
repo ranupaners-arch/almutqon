@@ -1,24 +1,14 @@
-<!doctype html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Area direktur · MyAlmutqon</title>
-</head>
-<body style="font-family:system-ui;color:#17251d;max-width:44rem;margin:2rem auto;padding:1rem">
-<main>
-    <a href="{{ route('portal') }}">Kembali ke portal</a>
-    <h1>Area direktur</h1>
-    <h2>Ringkasan pendaftaran</h2>
-    <p>Seluruh program sejak awal pencatatan. Satu peserta bisa memiliki beberapa pendaftaran.</p>
-    <dl>
-        <dt>Total pendaftaran</dt><dd>{{ $summary->total }}</dd>
-        <dt>Belum bayar</dt><dd>{{ $summary->unpaid }}</dd>
-        <dt>Menunggu konfirmasi</dt><dd>{{ $summary->pending }}</dd>
-        <dt>Lunas</dt><dd>{{ $summary->paid }}</dd>
-    </dl>
-    <a href="{{ route('portal.teacher') }}">Buka dashboard pengajar</a><br>
-    <a href="{{ route('portal.staff-performance') }}">SDM &amp; Kinerja</a>
-</main>
-</body>
-</html>
+@extends('layouts.portal')
+@section('title', 'Area direktur')
+@section('content')
+<h2>Ringkasan pendaftaran</h2>
+<p>Seluruh program sejak awal pencatatan. Satu peserta bisa memiliki beberapa pendaftaran.</p>
+<div class="admin__stats">
+    <div class="admin__stat"><div class="admin__stat-icon admin__stat-icon--teal"><span class="material-symbols-rounded">groups</span></div><div><div class="admin__stat-num">{{ $summary->total }}</div><div class="admin__stat-label">Total pendaftaran</div></div></div>
+    <div class="admin__stat"><div class="admin__stat-icon admin__stat-icon--amber"><span class="material-symbols-rounded">schedule</span></div><div><div class="admin__stat-num">{{ $summary->unpaid }}</div><div class="admin__stat-label">Belum bayar</div></div></div>
+    <div class="admin__stat"><div class="admin__stat-icon admin__stat-icon--blue"><span class="material-symbols-rounded">pending_actions</span></div><div><div class="admin__stat-num">{{ $summary->pending }}</div><div class="admin__stat-label">Menunggu konfirmasi</div></div></div>
+    <div class="admin__stat"><div class="admin__stat-icon admin__stat-icon--green"><span class="material-symbols-rounded">verified</span></div><div><div class="admin__stat-num">{{ $summary->paid }}</div><div class="admin__stat-label">Lunas</div></div></div>
+</div>
+    <a class="admin__btn admin__btn--outline" href="{{ route('portal.teacher') }}">Buka dashboard pengajar</a>
+    <a class="admin__btn admin__btn--outline" href="{{ route('portal.staff-performance') }}">SDM &amp; Kinerja</a>
+@endsection

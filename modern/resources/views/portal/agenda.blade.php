@@ -4,7 +4,7 @@
 <a href="{{ route('portal.teacher') }}">Kembali ke dashboard pengajar</a>
 <p>Hingga 50 kegiatan terdekat dari seluruh program.</p>
 @forelse ($agenda as $item)
-    <article class="panel">
+    <article class="admin__card">
         <p>{{ ucfirst($item->cakupan) }} · <time>{{ $item->tanggal }}</time>
             {{ substr($item->jam_mulai ?? '', 0, 5) }}
             @if ($item->jam_selesai) – {{ substr($item->jam_selesai, 0, 5) }} @endif

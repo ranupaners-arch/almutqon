@@ -1,4 +1,4 @@
-@extends('layouts.portal')
+@extends('account-portal')
 @section('title','Pendaftaran program')
 @section('content')
 <p class="muted">Pilot pengujian. Jangan melakukan transfer; notifikasi dan instruksi pembayaran resmi belum aktif.</p>

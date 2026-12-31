@@ -18,8 +18,23 @@
 @if ($account->staff_id)<p>Staff ID: {{ $account->staff_id }}</p>@endif
     <nav aria-label="Area akun">
         @if(in_array($account->peran, \App\Models\User::STAFF_ROLES, true))<a href="{{ route('portal.teacher') }}">Area pengajar</a>@endif
-        @if($account->peran === 'direktur')<a href="{{ route('portal.director') }}">Area direktur</a>@endif
-        @if($account->peran === 'admin')<a href="{{ route('portal.admin') }}">Area admin</a>@endif
+        
     </nav>
+@if(in_array($account->peran, \App\Models\User::STAFF_ROLES, true))
+<section class="admin__card staff-area-card">
+    <h2>Area staf</h2>
+    @if($account->peran === 'admin')
+        <a class="admin__btn admin__btn--primary" href="{{ route('portal.admin.dashboard') }}">Dashboard Admin</a>
+        <a class="admin__btn admin__btn--outline" href="{{ route('portal.admin.articles') }}">Kelola Artikel</a>
+        <a class="admin__btn admin__btn--outline" href="{{ route('portal.admin.staff') }}">Kelola Pengajar</a>
+    @elseif($account->peran === 'direktur')
+        <a class="admin__btn admin__btn--primary" href="{{ route('portal.director') }}">Dashboard Direktur</a>
+        <a class="admin__btn admin__btn--outline" href="{{ route('portal.staff-performance') }}">SDM &amp; Kinerja</a>
+    @else
+        <a class="admin__btn admin__btn--primary" href="{{ route('portal.teacher') }}">Dashboard Pengajar</a>
+    @endif
+</section>
+@endif
+
 @endif
 @endsection

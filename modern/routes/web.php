@@ -82,6 +82,69 @@ Route::middleware(['auth', ActiveRole::class])->group(function (): void {
         Route::get('/portal/direktur/sdm',[PortalDashboardController::class,'staffPerformance'])->name('portal.staff-performance');
         Route::post('/portal/direktur/sdm',[PortalDashboardController::class,'staffPerformance']);
     });
+    Route::get('/admin/index.php', function () {
+        $summary = \Illuminate\Support\Facades\DB::table('pendaftar')->selectRaw("
+            COUNT(*) AS total_pendaftar,
+            SUM(CASE WHEN status = 'baru' THEN 1 ELSE 0 END) AS belum_dihubungi,
+            SUM(CASE WHEN status_pembayaran = 'pending' THEN 1 ELSE 0 END) AS pembayaran_pending,
+            SUM(CASE WHEN status_pembayaran = 'belum' THEN 1 ELSE 0 END) AS belum_bayar,
+            SUM(CASE WHEN status_pembayaran = 'lunas' THEN 1 ELSE 0 END) AS pembayaran_lunas,
+            COALESCE(SUM(CASE WHEN status_pembayaran = 'lunas' THEN biaya ELSE 0 END), 0) AS pemasukan
+        ")->first();
+
+        $pendingTasks = \Illuminate\Support\Facades\DB::table('jurnal_peserta')
+            ->where('status_review', 'pending')->where(fn ($q) => $q->whereNull('nilai')->orWhere('nilai', ''))
+            ->whereNull('dinilai_pada')->count();
+        $upcomingAgenda = \Illuminate\Support\Facades\DB::table('agenda')
+            ->where('tanggal', '>=', \Illuminate\Support\Facades\DB::raw('CURRENT_DATE'))->count();
+
+        $programs = [
+            'offline' => ['label'=>'Offline', 'pendaftar'=>0, 'lunas'=>0, 'pemasukan'=>0],
+            'online' => ['label'=>'Online', 'pendaftar'=>0, 'lunas'=>0, 'pemasukan'=>0],
+            'dauroh' => ['label'=>'Dauroh', 'pendaftar'=>0, 'lunas'=>0, 'pemasukan'=>0],
+        ];
+        $programRows = \Illuminate\Support\Facades\DB::table('pendaftar')
+            ->selectRaw("program, COUNT(*) AS pendaftar,
+                SUM(CASE WHEN status_pembayaran = 'lunas' THEN 1 ELSE 0 END) AS lunas,
+                COALESCE(SUM(CASE WHEN status_pembayaran = 'lunas' THEN biaya ELSE 0 END), 0) AS pemasukan")
+            ->groupBy('program')->get();
+        foreach ($programRows as $row) {
+            if (isset($programs[$row->program])) {
+                $programs[$row->program] = [
+                    'label'=>$programs[$row->program]['label'], 'pendaftar'=>(int)$row->pendaftar,
+                    'lunas'=>(int)$row->lunas, 'pemasukan'=>(int)$row->pemasukan,
+                ];
+            }
+        }
+
+        $paymentQueue = \Illuminate\Support\Facades\DB::table('pendaftar')
+            ->whereIn('status_pembayaran', ['pending', 'belum'])
+            ->orderByRaw("CASE WHEN status_pembayaran = 'pending' THEN 0 ELSE 1 END")
+            ->orderBy('created_at')->limit(5)
+            ->get(['id','nama','program','biaya','status_pembayaran','created_at']);
+
+        $activity = [];
+        foreach (\Illuminate\Support\Facades\DB::table('pendaftar')->orderByDesc('created_at')->limit(4)
+            ->get(['nama','program','created_at']) as $item) {
+            $activity[] = ['time'=>(string)$item->created_at, 'icon'=>'person_add',
+                'text'=>$item->nama.' mendaftar program '.ucfirst((string)$item->program),
+                'href'=>route('portal.admin.enrollments')];
+        }
+        foreach (\Illuminate\Support\Facades\DB::table('jurnal_peserta as j')
+            ->leftJoin('pendaftar as p','p.id','=','j.pendaftar_id')->orderByDesc('j.diunggah_pada')->limit(4)
+            ->get(['j.judul_jurnal','j.diunggah_pada','p.nama']) as $item) {
+            $activity[] = ['time'=>(string)$item->diunggah_pada, 'icon'=>'upload_file',
+                'text'=>($item->nama ?: 'Peserta').' mengunggah tugas “'.$item->judul_jurnal.'”',
+                'href'=>route('portal.admin.journals')];
+        }
+        usort($activity, fn ($a,$b) => strcmp($b['time'],$a['time']));
+        $activity = array_slice($activity, 0, 6);
+
+        return view('portal.admin-dashboard', compact(
+            'summary','pendingTasks','upcomingAgenda','programs','paymentQueue','activity'
+        ));
+    })->middleware(ActiveRole::class.':admin')->name('portal.admin.dashboard');
+
     Route::get('/portal/admin', [FinancePortalController::class,'admin'])
         ->middleware(ActiveRole::class.':admin')->name('portal.admin');
     Route::get('/portal/struk/{id}',[FinancePortalController::class,'receipt'])->whereNumber('id')->name('portal.receipt');
