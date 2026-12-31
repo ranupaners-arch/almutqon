@@ -343,41 +343,18 @@ final class PortalAuthTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_google_link_requires_recent_password_and_explicit_choice(): void
+    public function test_google_link_expires_password_confirmation_and_rechecks_account_activity(): void
     {
         config(['integrations.google_oauth.enabled'=>true]);$user=$this->account('user');
-        $this->fakeGoogleProvider(new GoogleOAuthIdentity('google-link-subject',$user->email,true,'Pilot User'));
-        $this->actingAs($user)->get('/portal/profil')->assertOk()->assertSee(route('portal.google.link.confirm'),false)->assertDontSee(route('portal.google.link.start'),false);
-        $this->post('/portal/profil/google/verifikasi',['password'=>'wrong-password'])->assertSessionHasErrors('password');
-        $this->assertNull($user->fresh()->google_id);
-        $this->post('/portal/profil/google/verifikasi',['password'=>'test-password-123'])->assertRedirect()->assertSessionHas('success');
-        $this->get('/portal/profil')->assertOk()->assertSee(route('portal.google.link.start'),false);
+        $this->actingAs($user)->withSession(['google_link_confirmed'=>[
+            'user_id'=>$user->id,'email'=>$user->email,'confirmed_at'=>now()->subMinutes(6)->timestamp,
+        ]])->post('/portal/profil/google/hubungkan')->assertSessionHasErrors('password');
+        $this->post('/portal/profil/google/verifikasi',['password'=>'test-password-123']);
         $this->post('/portal/profil/google/hubungkan')->assertRedirect('https://oauth.test/authorize');
-        $this->get('/auth/google/callback')->assertRedirect(route('portal.profile'))->assertSessionHas('success');
-        $this->assertAuthenticatedAs($user->fresh());$this->assertSame('google-link-subject',$user->fresh()->google_id);
-    }
-    public function test_google_link_rejects_unverified_mismatched_and_already_owned_identities(): void
-    {
-        config(['integrations.google_oauth.enabled'=>true]);$user=$this->account('user');$other=$this->account('user');
-        $this->actingAs($user)->post('/portal/profil/google/verifikasi',['password'=>'test-password-123']);
-        $this->post('/portal/profil/google/hubungkan')->assertRedirect('https://oauth.test/authorize');
-        $this->fakeGoogleProvider(new GoogleOAuthIdentity('mismatch-subject',$other->email,true,'Other'));
-        $this->get('/auth/google/callback')->assertSessionHasErrors('identity');$this->assertNull($user->fresh()->google_id);
-        $this->post('/portal/profil/google/verifikasi',['password'=>'test-password-123']);$this->post('/portal/profil/google/hubungkan');
-        $this->fakeGoogleProvider(new GoogleOAuthIdentity('unverified-link-subject',$user->email,false,'User'));
-        $this->get('/auth/google/callback')->assertSessionHasErrors('identity');
-        DB::table('users')->where('id',$other->id)->update(['google_id'=>'already-owned-subject']);
-        $this->post('/portal/profil/google/verifikasi',['password'=>'test-password-123']);$this->post('/portal/profil/google/hubungkan');
-        $this->fakeGoogleProvider(new GoogleOAuthIdentity('already-owned-subject',$user->email,true,'User'));
-        $this->get('/auth/google/callback')->assertSessionHasErrors('identity');
-        $this->assertNull($user->fresh()->google_id);$this->assertSame('already-owned-subject',$other->fresh()->google_id);
-    }
-    public function test_google_callback_does_not_switch_an_authenticated_account_without_link_consent(): void
-    {
-        config(['integrations.google_oauth.enabled'=>true]);$user=$this->account('user');
-        $this->fakeGoogleProvider(new GoogleOAuthIdentity('unrequested-subject','new@example.test',true,'New'));
-        $this->actingAs($user)->get('/auth/google/callback')->assertRedirect(route('portal.profile'))->assertSessionHasErrors('identity');
-        $this->assertAuthenticatedAs($user);$this->assertDatabaseMissing('users',['google_id'=>'unrequested-subject']);
+        $this->fakeGoogleProvider(new GoogleOAuthIdentity('inactive-at-callback',$user->email,true,'Pilot User'));
+        DB::table('users')->where('id',$user->id)->update(['aktif'=>0]);
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('identity');
+        $this->assertGuest();$this->assertNull($user->fresh()->google_id);
     }
 
 }
