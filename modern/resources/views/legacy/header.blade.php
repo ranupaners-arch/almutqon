@@ -1,17 +1,45 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-    <script>try{if(document.documentElement.getAttribute('data-theme')==='system'){document.documentElement.setAttribute('data-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}}catch(e){}</script>
+    <script src="{{ asset('js/theme-preference.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Al-Mutqon Arabic Learning — Menyalakan Cahaya Ilmu, Membangun Masa Depan</title>
-    <meta name="description" content="Al-Mutqon hadir untuk membuka akses pendidikan, memperluas kesempatan belajar, dan membantu generasi muda tumbuh dengan ilmu, karakter, dan masa depan yang lebih baik.">
+    @php
+    $routeName = request()->route()?->getName();
+    $program = (string) request()->route('program', '');
+    $pageMeta = match (true) {
+        in_array($routeName, ['about', 'legacy.about'], true) =>
+            ['Mengenal Lebih Dekat Al-Mutqon', 'Lebih dari sekadar kursus bahasa, kami adalah mitra perjalanan Anda dalam membuka cakrawala ilmu dan membangun karakter.'],
+        in_array($routeName, ['program.show', 'legacy.program.show'], true) => match ($program) {
+            'offline' => ['Al-Mutqon Offline', 'Belajar bahasa Arab secara tatap muka dengan pengalaman pembelajaran yang lebih interaktif, intensif, dan personal.'],
+            'online' => ['Al-Mutqon Online', 'Belajar bahasa Arab dari mana saja, kapan saja. Fleksibel, interaktif, dan tetap terarah meski secara daring.'],
+            'dauroh' => ['Dauroh Umum', 'Program pembelajaran intensif dengan tema spesifik dan periode tertentu. Cocok untuk pendalaman materi dalam waktu singkat.'],
+            default => ['Al-Mutqon Arabic Learning — Menyalakan Cahaya Ilmu, Membangun Masa Depan', 'Al-Mutqon hadir untuk membuka akses pendidikan, memperluas kesempatan belajar, dan membantu generasi muda tumbuh dengan ilmu, karakter, dan masa depan yang lebih baik.'],
+        },
+        in_array($routeName, ['info.faq', 'legacy.info.faq'], true) =>
+            ['Pertanyaan Umum (FAQ)', 'Jawaban atas hal yang paling sering ditanyakan seputar program dan pembayaran.'],
+        in_array($routeName, ['info.privacy', 'legacy.info.privacy'], true) =>
+            ['Kebijakan Privasi', 'Terakhir diperbarui: September 2026.'],
+        in_array($routeName, ['info.terms', 'legacy.info.terms'], true) =>
+            ['Syarat & Ketentuan', 'Terakhir diperbarui: September 2026.'],
+        in_array($routeName, ['articles.index', 'legacy.articles.index'], true) =>
+            ['Catatan Perjalanan Almutqon', 'Dari sebuah gagasan kecil, menuju langkah yang lebih besar.'],
+        in_array($routeName, ['articles.show', 'legacy.articles.show'], true) =>
+            [(string) ($article->judul ?? 'Artikel'), \Illuminate\Support\Str::limit(trim(strip_tags((string) ($article->konten ?? ''))), 160)],
+        default =>
+            ['Al-Mutqon Arabic Learning — Menyalakan Cahaya Ilmu, Membangun Masa Depan', 'Al-Mutqon hadir untuk membuka akses pendidikan, memperluas kesempatan belajar, dan membantu generasi muda tumbuh dengan ilmu, karakter, dan masa depan yang lebih baik.'],
+    };
+    $pageTitle = $pageMeta[0];
+    $pageDescription = $pageMeta[1];
+@endphp
+<title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDescription }}">
     <meta name="author" content="Al-Mutqon Arabic Learning">
     
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Al-Mutqon Arabic Learning — Menyalakan Cahaya Ilmu, Membangun Masa Depan">
-    <meta property="og:description" content="Membuka akses pendidikan, memperluas kesempatan belajar, dan membantu generasi muda tumbuh dengan ilmu, karakter, dan masa depan yang lebih baik.">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
     
     <!-- Favicon & Fonts -->
     <link rel="icon" type="image/png" href="/assets/favicon.png?v=20260919a">
@@ -47,6 +75,7 @@
   -webkit-font-smoothing: antialiased;
 }
 </style>
+<link rel="canonical" href="{{ request()->routeIs('legacy.articles.show') ? route('legacy.articles.show', ['id' => request()->query('id', 1)]) : (request()->routeIs('articles.show') ? route('articles.show', ['id' => request()->route('id')]) : url()->current()) }}">
 </head>
 <body>
 
@@ -70,7 +99,7 @@
                 <li><a href="/#kurikulum" class="nav__link ">Kurikulum</a></li>
                 <li><a href="/#testimoni" class="nav__link">Testimoni</a></li>
                 <li><a href="/#donasi" class="nav__link">Donasi</a></li>
-                <li><a href="/#artikel" class="nav__link ">Artikel</a></li>
+                <li><a href="/#artikel" class="nav__link  {{ request()->routeIs('articles.index', 'legacy.articles.index', 'articles.show', 'legacy.articles.show') ? 'active' : '' }}">Artikel</a></li>
                 <li><a href="/#kontak" class="nav__link">Kontak</a></li>
             </ul>
         </nav>
@@ -120,7 +149,7 @@
         <li><a href="/#kurikulum" class="mobile-menu__link ">Kurikulum</a></li>
         <li><a href="/#testimoni" class="mobile-menu__link">Testimoni</a></li>
         <li><a href="/#donasi" class="mobile-menu__link">Donasi</a></li>
-        <li><a href="/#artikel" class="mobile-menu__link ">Artikel</a></li>
+        <li><a href="/#artikel" class="mobile-menu__link  {{ request()->routeIs('articles.index', 'legacy.articles.index', 'articles.show', 'legacy.articles.show') ? 'active' : '' }}">Artikel</a></li>
         <li><a href="/#kontak" class="mobile-menu__link">Kontak</a></li>
     </ul>
     @auth<div class="mobile-menu__account" id="mobileAccount">

@@ -476,3 +476,14 @@
 .article-content p[style*="text-align: justify"] {
     text-align: justify !important;
 }
+@media (max-width: 480px) {
+  main .feature-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  main .feature-grid > .feature-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
