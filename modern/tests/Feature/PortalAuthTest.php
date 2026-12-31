@@ -346,6 +346,7 @@ final class PortalAuthTest extends TestCase
     public function test_google_link_expires_password_confirmation_and_rechecks_account_activity(): void
     {
         config(['integrations.google_oauth.enabled'=>true]);$user=$this->account('user');
+        $this->fakeGoogleProvider(new GoogleOAuthIdentity('inactive-at-callback',$user->email,true,'Pilot User'));
         $this->actingAs($user)->withSession(['google_link_confirmed'=>[
             'user_id'=>$user->id,'email'=>$user->email,'confirmed_at'=>now()->subMinutes(6)->timestamp,
         ]])->post('/portal/profil/google/hubungkan')->assertSessionHasErrors('password');
