@@ -1,7 +1,7 @@
 @extends('layouts.portal')
 @section('title','Pendaftaran & pembayaran')
 @section('content')
-<p><a href="{{ route('portal.admin.agenda') }}">Kelola agenda</a> · <a href="{{ route('portal.admin.articles') }}">Kelola artikel</a> · <a href="{{ route('portal.admin.enrollments') }}">Pendaftar</a> · <a href="{{ route('portal.admin.donations') }}">Donasi</a> · <a href="{{ route('portal.admin.journals') }}">Jurnal &amp; materi</a>
+<p><a href="{{ route('portal.admin.agenda') }}">Kelola agenda</a> · <a href="{{ route('portal.admin.articles') }}">Kelola artikel</a> · <a href="{{ route('portal.admin.enrollments') }}">Pendaftar</a> · <a href="{{ route('portal.admin.donations') }}">Donasi</a> · <a href="{{ route('portal.admin.journals') }}">Jurnal &amp; materi</a> · <a href="{{ route('portal.admin.staff') }}">Data pengajar</a>
 @if(config('portal.admin_exports')) · <a href="{{ route('portal.admin.export.donations') }}">Ekspor donasi CSV</a> · <a href="{{ route('portal.admin.export.payments') }}">Ekspor pembayaran CSV</a>@endif</p>
 <p class="muted">Pilot administrasi. Konfirmasi tidak mengirim notifikasi dan tidak menghubungi Verif secara langsung.</p>
 @if(session('success'))<p role="status">{{ session('success') }}</p>@endif
