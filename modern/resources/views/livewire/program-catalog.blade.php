@@ -9,7 +9,7 @@
 <p class="text-xs font-semibold uppercase tracking-wide text-forest-600">{{ $row['program'] }}</p>
 <h2 class="mt-2 text-lg font-semibold">{{ $row['metode'] }}</h2>
 <p class="mt-4 text-2xl font-bold">Rp{{ number_format($row['harga'],0,',','.') }}</p>
-<p class="mt-2 text-sm text-slate-500">{{ $row['program']==='dauroh'?'per orang · minimum '.$row['min_peserta'].' peserta':'per sesi · '.$row['durasi_label'] }}</p>
+<p class="mt-2 text-sm text-slate-500">{{ $row['program']==='dauroh'?'per orang · minimum '.$row['min_peserta'].' peserta':(str_starts_with(strtolower(trim($row['durasi_label'])),'per sesi')?$row['durasi_label']:'per sesi · '.$row['durasi_label']) }}</p>
 </article>
 @empty<p>Program belum tersedia.</p>@endforelse
 </div></section>
