@@ -13,7 +13,7 @@ final class ManualFinanceController
  public function myEnrollments(Request $request):View{
   $this->enabled();$u=$request->user();
   $rows=DB::table('pendaftar')->where(fn($q)=>$q->where('user_id',$u->id)->orWhere(fn($l)=>$l->whereNull('user_id')->where('user_email',$u->email)))->orderByDesc('id')->get(['id','enrollment_id','program','metode','biaya','status_pembayaran','no_invoice']);
-  return view('portal.enrollments',compact('rows')+['account'=>$user]);
+  return view('portal.enrollments',compact('rows')+['account'=>$u]);
  }
  public function paymentStatus(Request $request,string $reference):View{
   $this->enabled();$u=$request->user();
@@ -22,7 +22,7 @@ final class ManualFinanceController
   abort_if(!$row,404);$deadline=$row->batas_bayar?:date('Y-m-d H:i:s',strtotime($row->created_at)+86400);
   $expired=$row->status_pembayaran!=='lunas'&&strtotime($deadline)<time();
   $target=($row->status_pembayaran==='lunas'||$expired)?null:$this->target((string)$row->metode_pembayaran,(string)($row->kanal_pembayaran??''));
-  return view('portal.payment-status',compact('row','deadline','expired','target')+['account'=>$user]);
+  return view('portal.payment-status',compact('row','deadline','expired','target')+['account'=>$u]);
  }
  public function legacyPaymentStatus(Request $request):View{$ref=trim((string)$request->query('id',$request->query('enrollment_id','')));abort_if($ref==='',404);return $this->paymentStatus($request,$ref);}
  public function donationForm():View{$this->instructionsEnabled();return view('public.donation');}
@@ -36,7 +36,7 @@ final class ManualFinanceController
   $request->session()->put('donation_instruction',['jumlah'=>(int)$d['jumlah'],'unique'=>$unique,'total'=>(int)$d['jumlah']+(int)$unique,'target'=>$target]);
   return redirect()->route('donations.instructions');
  }
- public function donationInstructions(Request $request):View{$this->instructionsEnabled();$instruction=$request->session()->get('donation_instruction');abort_unless(is_array($instruction),404);return response()->view('public.donation-instructions',compact('instruction'))->header('Cache-Control','no-store, private');}
+ public function donationInstructions(Request $request):Response{$this->instructionsEnabled();$instruction=$request->session()->get('donation_instruction');abort_unless(is_array($instruction),404);return response()->view('public.donation-instructions',compact('instruction'))->header('Cache-Control','no-store, private');}
  private function target(string $method,string $channel):?array{
   $c=config('manual_payments');if(!is_array($c)||!($c['enabled']??false))return null;
   if($method==='qris'){$img=(string)($c['qris_image']??'');return $img===''?null:['title'=>'QRIS','lines'=>[],'image'=>$img];}
