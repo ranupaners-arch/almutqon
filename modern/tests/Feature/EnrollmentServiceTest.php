@@ -51,6 +51,7 @@ final class EnrollmentServiceTest extends TestCase
     }
     public function test_registration_uses_server_price_and_discount_once(): void
     {
+        config(['integrations.notifications.whatsapp_enabled' => true]);
         $user = $this->account();
         $code = 'TEST'.strtoupper(bin2hex(random_bytes(5)));
         $discount = DB::table('program_discounts')->insertGetId([
@@ -62,6 +63,7 @@ final class EnrollmentServiceTest extends TestCase
         $this->assertSame(477000,(int)$row->biaya);
         $this->assertSame(159000,(int)$row->diskon_nominal);
         $this->assertSame('belum',$row->status_pembayaran);
+        $this->assertSame(1, DB::table('whatsapp_outbox')->where('event_key', 'registration:'.$result['id'])->count());
         $this->assertSame('', $row->no_invoice);
         $this->assertMatchesRegularExpression('/^[0-9]{10}$/',$row->enrollment_id);
         $this->assertSame(1,(int)DB::table('program_discounts')->where('id',$discount)->value('terpakai'));

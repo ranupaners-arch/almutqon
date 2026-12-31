@@ -11,7 +11,7 @@ by this ledger. Verif is a separate migration stream.
 | Identity | Adapter passed CI (52769470232) | Existing ID, sequence, rollback, concurrency tests pass |
 | Auth / roles | Password login and role pilot passed CI (52769906052) | Guest, inactive, wrong-role and ownership denial tests |
 | Enrollment / finance | Enrollment CI passed; internal payment service passed CI (52771626446) | Legacy price, discount, invoice and payment parity |
-| Integration | Receipt retry and real-client Verif contract passed; Laravel email notice pilot is fake-tested and off by default | Verif API contract, retry, revoke, WhatsApp delivery and PDF parity |
+| Integration | Verif receipt retry/client contract and Laravel email pilot passed CI; WhatsApp registration, payment and reminder events now use a synthetic-testable outbox, gate off by default | Provider adapter/idempotency contract, outage reconciliation and PDF parity remain pending |
 | Portal | Interactive student calendar, admin agenda, mentoring and director SDM pilots passed CI #73 (615fc59) | Wider student/teacher parity and staging |
 | Staging | Pending | Browser/device, storage paths and accessibility on disposable staging |
 | Verif | Public lookup, document/staff API and original HTTP contract passed in separate repo; human staff UI pending | Separate branch and contract tests, old URLs/token/PDF preserved |
@@ -25,7 +25,7 @@ non-production browser/storage check.
 
 | Module | State | Evidence / remaining |
 |---|---|---|
-| Guest registration and portal login | CI pilot | `/register` creates user accounts; `/portal/peserta/daftar` preserves legacy enrollment fields and BSI/BRI/KROM/SEABANK, QRIS, and ShopeePay/DANA/GoPay channel validation behind the finance pilot. OAuth remains deferred. |
+| Guest registration and portal login | CI pilot | `/register` creates user accounts; `/portal/peserta/daftar` preserves legacy enrollment fields and BSI/BRI/KROM/SEABANK, QRIS, and ShopeePay/DANA/GoPay channel validation behind the finance pilot. Google login/link pilot is implemented and fake-provider tested, but disabled by default. |
 | Participant dashboard/profile/material/task | Partial | `/portal/peserta`, `/portal/profil`, protected downloads and task workflows are tested; payment workflow remains gated. |
 | Participant calendar | CI pilot | `/portal/peserta/kalender` includes month navigation and only global plus paid-program events; real device layout remains staging-only. |
 | Teacher materials/tasks/RPP/attendance/report | CI pilot | `/portal/pengajar/*` supports tested workflows; assignment scope is stricter for staff than legacy generic journal download. |
@@ -33,7 +33,7 @@ non-production browser/storage check.
 | Admin agenda | CI pilot | `/portal/admin/agenda` is admin-only for add/delete; synthetic tests check role, scope and data. |
 | Mentoring | CI pilot | `/portal/pengajar/perwalian` is visible to staff; only director can assign/revoke, with active-staff and paid-private target checks. |
 | SDM/performance | CI pilot | `/portal/direktur/sdm` is director-only and preserves self-account protection; broader audit trail is not added because the PHP handler has none. |
-| Payment and Verif integration | Gated / decision | Payment writes and email/WhatsApp delivery remain disabled by default; Laravel email notice behavior is fake-tested. Public concurrent writers and remote recovery need reconciliation. |
+| Payment and notifications | Gated / staging | Payment writes and outbound email/WhatsApp remain off by default. WhatsApp outbox enqueue, preview, fake acceptance, definite retry and ambiguous-result reconciliation are covered by synthetic tests; no provider worker or schedule is installed. Concurrent writers and remote recovery need staging reconciliation. |
 | Mobile, filesystem and cutover | Staging / decision | CI uses disposable PostgreSQL and synthetic files; no production routes, storage, SMTP or devices were tested. |
 
 ## Dashboard inventory and migration mapping
@@ -93,15 +93,15 @@ Uses the existing users table, explicit password_verify without rehash or Verif 
 
 ## Google OAuth pilot
 
-OAuth routes use the Laravel Socialite adapter boundary and remain disabled through `GOOGLE_OAUTH_ENABLED=false`. Feature tests substitute a fake provider and synthetic identities; no request is sent to Google. Composer 2 in the disposable migration CI resolved `laravel/socialite:^5.33` with `--no-scripts --no-plugins --update-with-dependencies --minimal-changes`; it added only Socialite and four transitive packages without changing existing locked versions. The regular workflow was restored after the artifact was retrieved. CI installs from the committed lock and initializes the Google driver offline using synthetic config; fake-provider tests cover the HTTP redirect and callback without contacting Google. No provider credentials or requests are used. Linking an existing password account is intentionally denied even when email matches; a product/security decision is still needed on authenticated re-verification (password or another recovery proof) before adding a link flow.
+OAuth routes use the Laravel Socialite adapter boundary and remain disabled through `GOOGLE_OAUTH_ENABLED=false`. Feature tests substitute a fake provider and synthetic identities; no request is sent to Google. Composer 2 in the disposable migration CI resolved `laravel/socialite:^5.33` with `--no-scripts --no-plugins --update-with-dependencies --minimal-changes`; it added only Socialite and four transitive packages without changing existing locked versions. The regular workflow was restored after the artifact was retrieved. CI installs from the committed lock and initializes the Google driver offline using synthetic config; fake-provider tests cover the HTTP redirect and callback without contacting Google. No provider credentials or requests are used. Existing password accounts require a fresh password check followed by an explicit link action; the callback rechecks approval age, active same account, verified email ownership and cross-account conflicts. This owner-selected proof flow is fake-provider tested and remains disabled until isolated staging/provider configuration.
 
 ## Enrollment pilot
 
-Pricing uses active database rows, preserves normal per-session and dauroh per-person calculations, and rejects disabled/missing catalog entries instead of charging stale fallback prices. Discount eligibility and consumption are locked in one registration transaction. Existing legacy writes still have a separate race; do not enable concurrent production writers until legacy flow is patched or cut over. Registration is available only behind FINANCE_PILOT_ENABLED=false by default, with a 24-hour deadline and no invoice before payment. Enrollment and payment email notices use Laravel notifications behind NOTIFICATIONS_EMAIL_ENABLED=false by default; tests enable the flag only with Notification::fake(). No real email or WhatsApp provider is contacted. Payment confirmation, invoice issuance and Verif outbox writes remain gated by the finance pilot. Tests cover catalog parity, discount exhaustion, server-side pricing and ownership fallback. Channel normalization and remaining legacy validation must be checked before public integration.
+Pricing uses active database rows, preserves normal per-session and dauroh per-person calculations, and rejects disabled/missing catalog entries instead of charging stale fallback prices. Discount eligibility and consumption are locked in one registration transaction. Existing legacy writes still have a separate race; do not enable concurrent production writers until legacy flow is patched or cut over. Registration is available only behind FINANCE_PILOT_ENABLED=false by default, with a 24-hour deadline and no invoice before payment. Enrollment and payment email notices use Laravel notifications behind NOTIFICATIONS_EMAIL_ENABLED=false by default; tests enable the flag only with Notification::fake(). No real email or WhatsApp provider is contacted. A separate WhatsApp outbox queues registration and confirmed-payment events only when its existing false-by-default gate is enabled; no provider transport or reminder schedule is installed. Payment confirmation, invoice issuance and Verif outbox writes remain gated by the finance pilot. Tests cover catalog parity, discount exhaustion, server-side pricing and ownership fallback. Channel normalization and remaining legacy validation must be checked before public integration.
 
 ## Payment and dashboard pilot
 
-Internal payment service checks active admin, preserves amount and invoice on repeated confirmation, and atomically inserts an existing Verif outbox job. No public payment write route. Re-payment of a previously verified cancelled invoice is intentionally blocked until remote restore/reconciliation is implemented. Existing worker is not yet validated for concurrent confirm/cancel, partial upload, notifications or remote outages. Legacy and modern payment writers must not run concurrently. Read-only Blade dashboards now query real paid-enrollment materials, attendance, agenda, assignments and teacher organization-wide statistics. Several entry points remain partial. Admin agenda, mentoring and SDM are now in the pilot; public writes and production cutover remain gated.
+Internal payment service checks active admin, preserves amount and invoice on repeated confirmation, and atomically inserts an existing Verif outbox job. No public payment write route. Re-payment of a previously verified cancelled invoice is intentionally blocked until remote restore/reconciliation is implemented. Existing Verif worker is not yet validated for concurrent confirm/cancel, partial upload or remote outages; WhatsApp tests cover only the fake transport boundary. Legacy and modern payment writers must not run concurrently. Read-only Blade dashboards now query real paid-enrollment materials, attendance, agenda, assignments and teacher organization-wide statistics. Several entry points remain partial. Admin agenda, mentoring and SDM are now in the pilot; public writes and production cutover remain gated.
 
 ## Verif receipt reliability
 
@@ -113,14 +113,14 @@ Laravel pilot now supports teacher material listing and upload with the legacy 1
 
 ## Frontend and finance portal
 
-Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with reactive program filtering; the rest of portal Blade views keep their shared shell. Finance portal provides internal enrollment and admin confirm/cancel forms, disabled by default via FINANCE_PILOT_ENABLED. Receipts require ownership/admin and paid state. No payment instructions, outbound notifications or live processing until configured and validated. CI builds CSS using npm ci; Composer and npm lockfiles are committed and validated (52776531611).
+Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with reactive program filtering; the rest of portal Blade views keep their shared shell. Finance portal provides internal enrollment and admin confirm/cancel forms, disabled by default via FINANCE_PILOT_ENABLED. Receipts require ownership/admin and paid state. Payment instructions/status now have owner checks and synthetic tests. Outbound email/WhatsApp and live processing stay gated; WhatsApp has no real provider adapter or scheduled worker. CI builds CSS using npm ci; Composer and npm lockfiles are committed and validated (52776531611).
 
 ## Validated checkpoint — 2026-12-30
 
 - Almutqon tested revision `4239e520e802cf8dfa522c872ab5ffe930c33e3b`, CI 52776531611.
 - Verif tested revision `29bed81c9fe7ac0e7f6a673e4ccbc27cca79111a`, CI 52776614248: original HTTP contract 50/50 against Laravel and actual client contract 5/5.
 - Both migration branches are separate from main and production. This is not feature-complete or approved for cutover.
-- Remaining: public registration and account recovery/OAuth; account and staff administration; calendar writes, mentoring, reporting and director/HR; other public pages, donations, notifications and payment-channel parity; full UI/accessibility/storage testing; Verif human staff portal and camera QR UI; reconciliation, concurrency/outage and rollback rehearsal on a staging copy. Smart Card NFC, Midad and multi-role are later work, not implied by the pilot.
+- Remaining code gaps should be resolved from the PHP route/action inventory; this checkpoint does not claim complete parity. Google real-provider configuration, WhatsApp provider contract/worker, full delivery reconciliation, browser/mobile/accessibility/storage behavior, legacy ownership reconciliation, Verif human staff UI and camera QR remain staging or owner-boundary work. Staging must also exercise concurrent/outage and rollback behavior. Smart Card NFC, Midad and multi-role remain outside migration scope.
 
 ## Director overview pilot
 
@@ -128,7 +128,7 @@ Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with rea
 
 ## Participant registration pilot
 
-/login links to /register. Guest form uses the shared member sequence, bcrypt and session rotation. Compared with auth/register.php this is a Laravel form redirect, not a legacy JSON replacement. Require six characters and reject passwords above bcrypt's 72-byte limit. Existing unlinked enrollment emails require assisted verification because legacy ownership falls back to email. Complete email verification and concurrent ownership reconciliation before rollout. OAuth and password recovery remain pending.
+/login links to /register. Guest form uses the shared member sequence, bcrypt and session rotation. Compared with auth/register.php this is a Laravel form redirect, not a legacy JSON replacement. Require six characters and reject passwords above bcrypt's 72-byte limit. Existing unlinked enrollment emails require assisted verification because legacy ownership falls back to email. Complete email verification and concurrent ownership reconciliation before rollout. OAuth linking and participant recovery pilots exist but remain disabled by default; legacy email-linked ownership still needs assisted verification and rollout reconciliation.
 
 ## Account profile pilot
 
@@ -147,7 +147,7 @@ synthetic accounts; the chosen public avatar root still needs staging validation
 ## Recovery and checkpoint evidence
 
 - Almutqon b481a23, Actions 52847965859: 22 tests, 190 assertions including participant registration, director overview and teacher agenda. Verif 04c990c, Actions 52848199129: 6 tests, 102 assertions plus legacy and cross-repository contracts, staff session and QR photo UI. Verif remains a separate application.
-- Participant recovery adds Laravel GET/POST handlers at the legacy paths with 30-minute, single-use password_resets records. Disabled by default. Tests fake on-demand mail. Staff recovery remains legacy pending Verif password synchronization. Google OAuth provider installation and authenticated linking policy remain pending; fake-provider account-resolution tests cover the safe boundary.
+- Participant recovery adds Laravel GET/POST handlers at the legacy paths with 30-minute, single-use password_resets records. Disabled by default. Tests fake on-demand mail. Staff recovery remains on the synchronized legacy path. Google OAuth uses Socialite and the owner-selected fresh-password link flow, but stays disabled until staging/provider setup; fake-provider tests cover the boundary.
 
 ## Future direction outside migration scope
 
@@ -160,3 +160,9 @@ The authenticated participant calendar lists upcoming agenda rows for global sco
 
 ## Admin journals and exports
 The admin journal page preserves task review visibility, download access and material management. Material mutation and CSV export are separately gated off by default. CSV exports include accepted donations or paid enrollments using the legacy spreadsheet format. Tests use only synthetic records and private temporary files. Admin staff list and gated add/promote, activate/revoke, reset and delete actions are implemented with synthetic Verif transport tests. The Verif v1 API was not changed. Verif writes and admin staff writes default off; staff_sync outbox payloads omit password fields. Director non-rename sync remains manual. Browser/staging review is still pending.
+
+
+## WhatsApp notification pilot
+Legacy registration and admin payment confirmation now enqueue their corresponding messages in the same database transaction as the business change. A separate `whatsapp_outbox` is used because the existing `verif_outbox` worker only handles document and staff operations. Reminder selection preserves the legacy unpaid/pending status, future deadline through the next three hours, and empty `wa_reminder_at` marker. Repeated enqueue uses a stable unique event key.
+
+The existing `NOTIFICATIONS_WHATSAPP_ENABLED` gate remains false by default. No provider adapter is registered, no cron or Laravel schedule was added, and feature tests inject an in-memory fake only. Definite retryable rejection may retry with backoff; a provider-ambiguous result becomes `reconcile` and is never retried automatically. A worker crash while an event is `processing` also needs reconciliation. This avoids claiming exactly-once delivery without a confirmed provider idempotency contract. Outbox rows and error codes contain no recipient number, message body, or provider credentials. Staging still needs template/URL review and an approved provider contract before real delivery can be considered.

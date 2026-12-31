@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\EnrollmentReceived;
+use App\Domain\Notifications\WhatsAppOutbox;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -70,6 +71,9 @@ final class EnrollmentService
             ]);
             if ($quote['diskon_id'] !== null) {
                 DB::table('program_discounts')->where('id', $quote['diskon_id'])->increment('terpakai');
+            }
+            if (config('integrations.notifications.whatsapp_enabled')) {
+                app(WhatsAppOutbox::class)->enqueueRegistration((int) $id);
             }
             return ['id' => $id, 'member_id' => $memberId, 'enrollment_id' => $enrollmentId, ...$quote];
         });

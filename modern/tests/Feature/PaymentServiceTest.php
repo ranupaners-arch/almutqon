@@ -30,6 +30,7 @@ final class PaymentServiceTest extends TestCase
     }
     public function test_confirmation_preserves_amount_and_invoice_and_queues_once(): void
     {
+        config(['integrations.notifications.whatsapp_enabled' => true]);
         $admin=$this->actor('admin'); $id=$this->enrollment(); $service=app(PaymentService::class);
         $invoice=$service->confirm($admin,$id,'bank');
         $this->assertMatchesRegularExpression('/^INV-[0-9]{8}-[0-9]+$/',$invoice);
@@ -39,6 +40,7 @@ final class PaymentServiceTest extends TestCase
         $this->assertSame('bank',$row->metode_pembayaran);
         $this->assertSame(298500,(int)$row->biaya);
         $this->assertSame(1,DB::table('verif_outbox')->where('kind','doc_register')->where('ref_id',$id)->count());
+        $this->assertSame(1,DB::table('whatsapp_outbox')->where('kind','payment_confirmed')->where('ref_id',$id)->count());
         DB::table('pendaftar')->where('id',$id)->update(['verif_token'=>str_repeat('a',64)]);
         $service->cancel($admin,$id);
         $row=DB::table('pendaftar')->find($id);

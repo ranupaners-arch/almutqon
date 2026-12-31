@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\PaymentConfirmed;
+use App\Domain\Notifications\WhatsAppOutbox;
 
 final class PaymentService
 {
@@ -38,6 +39,10 @@ final class PaymentService
                 'metode_pembayaran'=>$method,'tanggal_bayar'=>DB::raw('NOW()'),
             ]);
             $this->enqueue('doc_register',$enrollmentId);
+            if (config('integrations.notifications.whatsapp_enabled')) {
+                $confirmedAt = (string) DB::table('pendaftar')->where('id', $enrollmentId)->value('tanggal_bayar');
+                app(WhatsAppOutbox::class)->enqueuePaymentConfirmed($enrollmentId, $invoice, $confirmedAt);
+            }
             $notify = true;
             return $invoice;
         });
