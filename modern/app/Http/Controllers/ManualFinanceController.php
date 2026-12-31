@@ -14,10 +14,11 @@ final class ManualFinanceController
  public function myEnrollments(Request $request):View{
   $this->enabled();$u=$request->user();
   $rows=DB::table('pendaftar')->where(fn($q)=>$q->where('user_id',$u->id)->orWhere(fn($l)=>$l->whereNull('user_id')->where('user_email',$u->email)))->orderByDesc('id')->get(['id','enrollment_id','program','metode','biaya','status_pembayaran','no_invoice']);
+  $rows->transform(static function ($row) { $row->enrollment_id = trim((string) $row->enrollment_id); return $row; });
   return view('portal.enrollments',compact('rows')+['account'=>$u]);
  }
  public function paymentStatus(Request $request,string $reference):View{
-  $this->enabled();$u=$request->user();
+  $this->enabled();$u=$request->user();$reference=trim($reference);
   $row=DB::table('pendaftar')->where(fn($q)=>$q->where('enrollment_id',$reference)->when(ctype_digit($reference),fn($x)=>$x->orWhere('id',(int)$reference)))
    ->where(fn($q)=>$q->where('user_id',$u->id)->orWhere(fn($l)=>$l->whereNull('user_id')->where('user_email',$u->email)))->first();
   abort_if(!$row,404);$deadline=$row->batas_bayar?:date('Y-m-d H:i:s',strtotime($row->created_at)+86400);
