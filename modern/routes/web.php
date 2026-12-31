@@ -48,12 +48,14 @@ Route::middleware('guest')->group(function (): void {
     Route::view('/register', 'auth.register')->name('register');
     Route::post('/register', \App\Http\Controllers\RegisterController::class)->middleware('throttle:5,1');
     Route::get('/auth/google', [GoogleOAuthController::class, 'redirect'])->middleware('throttle:10,1')->name('auth.google.redirect');
-    Route::get('/auth/google/callback', [GoogleOAuthController::class, 'callback'])->middleware('throttle:10,1')->name('auth.google.callback');
 });
+Route::get('/auth/google/callback', [GoogleOAuthController::class, 'callback'])->middleware('throttle:10,1')->name('auth.google.callback');
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', ActiveRole::class])->group(function (): void {
     Route::get('/portal', fn (Request $request) => view('portal.home', ['account' => $request->user()]))->name('portal');
     Route::get('/portal/profil',[AccountProfileController::class,'show'])->name('portal.profile');
+    Route::post('/portal/profil/google/verifikasi',[GoogleOAuthController::class,'confirmLinkPassword'])->middleware(ActiveRole::class.':user')->middleware('throttle:6,1')->name('portal.google.link.confirm');
+    Route::post('/portal/profil/google/hubungkan',[GoogleOAuthController::class,'startLink'])->middleware(ActiveRole::class.':user')->middleware('throttle:6,1')->name('portal.google.link.start');
     Route::post('/portal/profil',[AccountProfileController::class,'update'])->name('portal.profile.update');
     Route::post('/portal/profil/email',[AccountProfileController::class,'updateEmail'])->name('portal.profile.email');
     Route::get('/portal/peserta/kalender', [PortalDashboardController::class, 'studentCalendar'])

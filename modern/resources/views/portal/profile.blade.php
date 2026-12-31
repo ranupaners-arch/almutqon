@@ -23,4 +23,17 @@
 <button type="submit">Simpan email</button>
 </form>
 </section>
+@if($account->peran==='user' && config('integrations.google_oauth.enabled'))
+<section class="panel"><h2>Hubungkan Google</h2>
+@if($account->google_id)<p role="status">Akun Google sudah terhubung.</p>
+@elseif($googleLinkReady)
+<p>Password akun lama sudah diverifikasi. Gunakan tombol ini untuk memulai penautan Google.</p>
+<form method="post" action="{{ route('portal.google.link.start') }}">@csrf<button type="submit">Hubungkan Google</button></form>
+@else
+<p>Masuk dengan akun lama, masukkan password saat ini, lalu pilih Hubungkan Google. Jika lupa password, selesaikan pemulihan akun terlebih dahulu.</p>
+<form method="post" action="{{ route('portal.google.link.confirm') }}" autocomplete="off">
+@csrf<p><label for="google_link_password">Password akun lama</label><br><input id="google_link_password" type="password" name="password" autocomplete="current-password" required></p>
+<button type="submit">Verifikasi password</button></form>
+@endif</section>
+@endif
 @endsection

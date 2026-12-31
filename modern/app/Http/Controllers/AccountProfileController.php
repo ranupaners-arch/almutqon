@@ -13,7 +13,12 @@ final class AccountProfileController
 {
     public function show(Request $request)
     {
-        return view('portal.profile',['account'=>$request->user()]);
+        $account=$request->user();$confirmation=$request->session()->get('google_link_confirmed');
+        $ready=is_array($confirmation)&&(int)($confirmation['user_id']??0)===(int)$account->id
+            &&is_int($confirmation['confirmed_at']??null)&&now()->timestamp-(int)$confirmation['confirmed_at']>=0
+            &&now()->timestamp-(int)$confirmation['confirmed_at']<=300
+            &&is_string($confirmation['email']??null)&&hash_equals(strtolower(trim((string)$account->email)),$confirmation['email']);
+        return view('portal.profile',['account'=>$account,'googleLinkReady'=>$ready]);
     }
 
     public function update(Request $request): RedirectResponse
