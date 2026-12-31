@@ -14,7 +14,7 @@ by this ledger. Verif is a separate migration stream.
 | Integration | Verif receipt retry/client contract and Laravel email pilot passed CI; WhatsApp registration, payment and reminder events now use a synthetic-testable outbox, gate off by default | Provider adapter/idempotency contract, outage reconciliation and PDF parity remain pending |
 | Portal | Interactive student calendar, admin agenda, mentoring and director SDM pilots passed CI #73 (615fc59) | Wider student/teacher parity and staging |
 | Staging | Pending | Browser/device, storage paths and accessibility on disposable staging |
-| Verif | Public lookup, document/staff API and original HTTP contract passed in separate repo; human staff UI pending | Separate branch and contract tests, old URLs/token/PDF preserved |
+| Verif | Public lookup, document/staff API, operator UI and QR camera/photo/manual pilots passed in separate repo | Separate CI contract passes; secure-context, device, MIME, visual and accessibility acceptance remain staging-only |
 | Cutover | Pending | Rehearsed rollback, backups, reconciliation and owner approval |
 
 ## Route and module parity snapshot
@@ -85,7 +85,7 @@ contract suites before cutover. No live API calls during tests.
 
 ## Identity transition
 
-The Laravel IdentityService calls the existing config/identity.php with the same PostgreSQL PDO connection inside a Laravel-owned transaction. This avoids two generators issuing divergent IDs. Allocation is internal only and must be persisted in the same transaction by the caller; existing unique constraints remain authoritative. Retry a member-ID collision at the transaction boundary. Feature tests verify formats, member immutability and rollback on a disposable test database. The legacy concurrency suite remains part of CI. A standalone generator rewrite, registration and staff creation are not migrated yet.
+The Laravel IdentityService calls the existing config/identity.php with the same PostgreSQL PDO connection inside a Laravel-owned transaction. This avoids two generators issuing divergent IDs. Allocation is internal only and must be persisted in the same transaction by the caller; existing unique constraints remain authoritative. Retry a member-ID collision at the transaction boundary. Feature tests verify formats, member immutability and rollback on a disposable test database. The legacy concurrency suite remains part of CI. Participant registration and admin staff creation are gated Laravel pilots; standalone generator replacement is not needed for the shared-ID contract.
 
 ## Auth pilot
 
@@ -120,11 +120,11 @@ Livewire 4 and Tailwind 4 CLI are introduced for a public catalog pilot with rea
 - Almutqon tested revision `4239e520e802cf8dfa522c872ab5ffe930c33e3b`, CI 52776531611.
 - Verif tested revision `29bed81c9fe7ac0e7f6a673e4ccbc27cca79111a`, CI 52776614248: original HTTP contract 50/50 against Laravel and actual client contract 5/5.
 - Both migration branches are separate from main and production. This is not feature-complete or approved for cutover.
-- Remaining code gaps should be resolved from the PHP route/action inventory; this checkpoint does not claim complete parity. Google real-provider configuration, WhatsApp provider contract/worker, full delivery reconciliation, browser/mobile/accessibility/storage behavior, legacy ownership reconciliation, Verif human staff UI and camera QR remain staging or owner-boundary work. Staging must also exercise concurrent/outage and rollback behavior. Smart Card NFC, Midad and multi-role remain outside migration scope.
+- Remaining code gaps should be resolved from the PHP route/action inventory; this checkpoint does not claim complete parity. Google real-provider configuration, WhatsApp provider contract/worker, full delivery reconciliation, browser/mobile/accessibility/storage behavior, legacy ownership reconciliation, Verif staff UI and continuous camera QR are implemented and CI-tested; real device permissions, MIME behavior, responsive layout and accessibility remain staging acceptance. Staging must also exercise concurrent/outage and rollback behavior. Smart Card NFC, Midad and multi-role remain outside migration scope.
 
 ## Director overview pilot
 
-/portal/direktur now shows read-only global registration counts following admin/index.php payment filters. Counts represent registrations, not unique users. The existing director role gate remains separate from admin. Academic work links back to the shared teacher dashboard. HR, detailed reports and write operations remain pending.
+/portal/direktur now shows read-only global registration counts following admin/index.php payment filters. Counts represent registrations, not unique users. The existing director role gate remains separate from admin. Academic work links back to the shared teacher dashboard. Director HR aggregates and access toggle are implemented with self-toggle denial; detailed reports beyond the legacy aggregates remain pending.
 
 ## Participant registration pilot
 
