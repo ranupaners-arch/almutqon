@@ -13,7 +13,7 @@ final class ManualFinanceController
  public function myEnrollments(Request $request):View{
   $this->enabled();$u=$request->user();
   $rows=DB::table('pendaftar')->where(fn($q)=>$q->where('user_id',$u->id)->orWhere(fn($l)=>$l->whereNull('user_id')->where('user_email',$u->email)))->orderByDesc('id')->get(['id','enrollment_id','program','metode','biaya','status_pembayaran','no_invoice']);
-  return view('portal.enrollments',compact('rows'));
+  return view('portal.enrollments',compact('rows')+['account'=>$user]);
  }
  public function paymentStatus(Request $request,string $reference):View{
   $this->enabled();$u=$request->user();
@@ -22,7 +22,7 @@ final class ManualFinanceController
   abort_if(!$row,404);$deadline=$row->batas_bayar?:date('Y-m-d H:i:s',strtotime($row->created_at)+86400);
   $expired=$row->status_pembayaran!=='lunas'&&strtotime($deadline)<time();
   $target=($row->status_pembayaran==='lunas'||$expired)?null:$this->target((string)$row->metode_pembayaran,(string)($row->kanal_pembayaran??''));
-  return view('portal.payment-status',compact('row','deadline','expired','target'));
+  return view('portal.payment-status',compact('row','deadline','expired','target')+['account'=>$user]);
  }
  public function legacyPaymentStatus(Request $request):View{$ref=trim((string)$request->query('id',$request->query('enrollment_id','')));abort_if($ref==='',404);return $this->paymentStatus($request,$ref);}
  public function donationForm():View{$this->instructionsEnabled();return view('public.donation');}
@@ -48,10 +48,10 @@ final class ManualFinanceController
   $q=DB::table('pendaftar');$s=(string)$request->query('status','all');if(in_array($s,['baru','dihubungi'],true))$q->where('status',$s);
   $p=(string)$request->query('pembayaran','all');if(in_array($p,['belum','pending','lunas'],true))$q->where('status_pembayaran',$p);
   $term=trim((string)$request->query('q',''));if($term!=='')$q->where(fn($x)=>$x->where('nama','ilike','%'.$term.'%')->orWhere('enrollment_id','ilike','%'.$term.'%'));
-  $rows=$q->orderByDesc('id')->paginate(30)->withQueryString();return view('portal.admin-enrollments',compact('rows','s','p','term'));
+  $rows=$q->orderByDesc('id')->paginate(30)->withQueryString();return view('portal.admin-enrollments',compact('rows','s','p','term')+['account'=>$request->user()]);
  }
  public function markContacted(int $id):RedirectResponse{abort_unless(DB::table('pendaftar')->where('id',$id)->exists(),404);DB::table('pendaftar')->where('id',$id)->update(['status'=>'dihubungi']);return back()->with('success','Status pendaftar diperbarui.');}
- public function adminDonations():View{$rows=DB::table('donasi')->orderByDesc('id')->paginate(30);return view('portal.admin-donations',compact('rows'));}
+ public function adminDonations(Request $request):View{$rows=DB::table('donasi')->orderByDesc('id')->paginate(30);return view('portal.admin-donations',compact('rows')+['account'=>$request->user()]);}
  public function acceptDonation(int $id):RedirectResponse{$this->enabled();$n=DB::table('donasi')->where('id',$id)->where('status','pending')->update(['status'=>'diterima']);abort_unless($n===1,404);return back()->with('success','Donasi ditandai diterima.');}
  public function deleteDonation(int $id):RedirectResponse{$this->enabled();abort_unless(DB::table('donasi')->where('id',$id)->exists(),404);DB::table('donasi')->where('id',$id)->delete();return back()->with('success','Donasi dihapus.');}
 }
